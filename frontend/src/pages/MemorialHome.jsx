@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-const GALLERY_URL = 'https://photos.wicky.tv/share/hgq1yl0psvP6t5Uw1hd1Fn9k1b3IYLmilSJxBZlCZVbX_9drvVnWlaO5Iv_-weRA8tE'
+const GALLERY_URL = 'https://photos.wicky.tv/share/YjGHdyRxDtrQKei2z6FJSwy04Xd9ojFxOONUVhdCbeKZsLawNjxLXoIgmd4CGhSJUJ0'
 
 export default function MemorialHome() {
   return (
