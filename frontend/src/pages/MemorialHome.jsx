@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-const GALLERY_URL = 'https://photos.wicky.tv/share/REPLACE-ME' // TODO: update with real Immich public share link
+const GALLERY_URL = 'https://photos.wicky.tv/share/hgq1yl0psvP6t5Uw1hd1Fn9k1b3IYLmilSJxBZlCZVbX_9drvVnWlaO5Iv_-weRA8tE'
 
 export default function MemorialHome() {
   return (
