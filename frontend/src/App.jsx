@@ -22,6 +22,7 @@ import WeddingDisplay from './pages/WeddingDisplay'
 import MemorialForm from './pages/MemorialForm'
 import MemorialDisplay from './pages/MemorialDisplay'
 import MemorialHome from './pages/MemorialHome'
+import MemorialPrintQR from './pages/MemorialPrintQR'
 
 const AuthContext = createContext(null)
 
@@ -82,6 +83,7 @@ export default function App() {
           <Route path="/memorial" element={<MemorialForm />} />
           <Route path="/memorial/display" element={<MemorialDisplay />} />
           <Route path="/memorial/home" element={<MemorialHome />} />
+          <Route path="/memorial/qr" element={<MemorialPrintQR />} />
           <Route path="/:username" element={<Profile />} />
           <Route path="/" element={<RootRoute />} />
         </Routes>

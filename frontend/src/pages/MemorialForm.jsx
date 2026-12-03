@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { submitMemorialMessage } from '../api'
 
 export default function MemorialForm() {
@@ -51,6 +52,7 @@ export default function MemorialForm() {
           <button style={styles.btn} onClick={() => { setSubmitted(false); setMessage(''); setFromName(''); setToName(''); setFile(null); setPreview(null) }}>
             Share another memory
           </button>
+          <Link to="/memorial/home" style={styles.secondaryLink}>Back to home</Link>
         </div>
       </div>
     )
@@ -59,6 +61,7 @@ export default function MemorialForm() {
   return (
     <div style={styles.page}>
       <div style={styles.card}>
+        <Link to="/memorial/home" style={styles.backLink}>← Back</Link>
         <div style={styles.icon}>✦</div>
         <h1 style={styles.title}>Brett Alan Dobie</h1>
         <p style={styles.sub}>Share a memory, prayer, or message — it will appear on the screen.</p>
@@ -244,6 +247,21 @@ const styles = {
     color: '#e87070',
     fontSize: '13px',
     margin: '4px 0',
+  },
+  backLink: {
+    display: 'inline-block',
+    fontSize: '14px',
+    color: MUTED,
+    textDecoration: 'none',
+    marginBottom: '12px',
+  },
+  secondaryLink: {
+    display: 'block',
+    textAlign: 'center',
+    marginTop: '16px',
+    fontSize: '14px',
+    color: MUTED,
+    textDecoration: 'none',
   },
   btn: {
     marginTop: '16px',
