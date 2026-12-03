@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getMemorialMessages } from '../api'
 
-const DISPLAY_URL = 'brett.wicky.tv'
+const DISPLAY_URL = 'waybad.wicky.tv'
 const POLL_INTERVAL = 5000
 const SLIDE_DURATION = 10000  // ms per message
 const FADE_DURATION = 800     // ms for fade transition
@@ -11,7 +11,8 @@ const HIGHLIGHT_WORDS = [
   'memory', 'memories', 'family', 'love', 'prayers', 'prayer',
   'legend', 'referee', 'sports', 'thunder', 'celtics', 'rams',
   'blackhawks', 'soccer', 'nokc', 'game', 'mentor', 'dad', 'father',
-  'osu cowboys', 'cowboys', 'go pokes', 'pokes', 'osu',
+  'son', 'brother', 'daughter', 'kids', 'children',
+  'osu cowboys', 'cowboys', 'go pokes', 'pokes', 'osu', 'bad',
 ]
 
 function escapeRegExp(string) {
