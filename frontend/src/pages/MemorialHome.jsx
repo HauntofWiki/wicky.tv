@@ -23,7 +23,7 @@ export default function MemorialHome() {
           <a href={GALLERY_URL} target="_blank" rel="noreferrer" style={styles.linkCard}>
             <span style={styles.linkIcon}>🖼</span>
             <span style={styles.linkTitle}>Photo gallery</span>
-            <span style={styles.linkSub}>View photos on Immich</span>
+            <span style={styles.linkSub}>View shared photos</span>
           </a>
 
           <Link to="/memorial/display" style={styles.linkCard}>
