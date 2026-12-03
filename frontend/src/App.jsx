@@ -19,6 +19,8 @@ import PublicFeed from './pages/PublicFeed'
 import Notifications from './pages/Notifications'
 import WeddingForm from './pages/WeddingForm'
 import WeddingDisplay from './pages/WeddingDisplay'
+import MemorialForm from './pages/MemorialForm'
+import MemorialDisplay from './pages/MemorialDisplay'
 
 const AuthContext = createContext(null)
 
@@ -76,6 +78,8 @@ export default function App() {
           <Route path="/tags/:tag" element={<Tags />} />
           <Route path="/wedding" element={<WeddingForm />} />
           <Route path="/wedding/display" element={<WeddingDisplay />} />
+          <Route path="/memorial" element={<MemorialForm />} />
+          <Route path="/memorial/display" element={<MemorialDisplay />} />
           <Route path="/:username" element={<Profile />} />
           <Route path="/" element={<RootRoute />} />
         </Routes>
