@@ -36,7 +36,7 @@ app.include_router(blocks.router)
 app.include_router(notifications.router)
 app.include_router(access.router)
 app.include_router(wedding.router)
-app.include_router(xmas.router)
+app.include_router(xmas.router, prefix="/api")
 
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/uploads")
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR, check_dir=False), name="uploads")
