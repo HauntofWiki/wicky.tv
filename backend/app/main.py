@@ -11,7 +11,8 @@ from sqlalchemy import text
 from app.auth import hash_password
 from app.database import Base, SessionLocal, engine
 from app.models import User
-from app.routers import access, admin, auth, blocks, follows, notifications, posts, users, wedding
+import app.models_xmas  # noqa: F401 — registers Xmas tables with Base.metadata
+from app.routers import access, admin, auth, blocks, follows, notifications, posts, users, wedding, xmas
 
 limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(title="wicky.tv API")
@@ -35,6 +36,7 @@ app.include_router(blocks.router)
 app.include_router(notifications.router)
 app.include_router(access.router)
 app.include_router(wedding.router)
+app.include_router(xmas.router)
 
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/uploads")
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR, check_dir=False), name="uploads")
