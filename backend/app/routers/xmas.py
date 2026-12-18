@@ -1,6 +1,7 @@
+import uuid
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from app.auth import get_current_user, require_admin
@@ -19,8 +20,12 @@ from app.schemas_xmas import (
     XmasDrawOut,
 )
 from app.services.xmas import pick_next_gift, record_draw
+from app.storage import media_url, upload_file
 
 router = APIRouter(prefix="/xmas", tags=["xmas"])
+
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
+MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 # ---------------------------------------------------------------------------
@@ -150,6 +155,32 @@ def list_participants(
     for p in participants:
         p.username = p.user.username
     return participants
+
+
+
+# ---------------------------------------------------------------------------
+# File upload (B2)
+# ---------------------------------------------------------------------------
+
+@router.post("/upload")
+async def upload_image(
+    file: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+):
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(400, "Only JPEG, PNG, GIF, and WebP images are allowed")
+
+    content = await file.read()
+    if len(content) > MAX_IMAGE_BYTES:
+        raise HTTPException(400, "Image too large (max 5MB)")
+
+    ext = "jpg"
+    if file.filename and "." in file.filename:
+        ext = file.filename.rsplit(".", 1)[-1].lower()
+    key = f"xmas/{uuid.uuid4()}.{ext}"
+
+    upload_file(content, key, content_type=file.content_type or "application/octet-stream")
+    return {"key": key, "url": media_url(key)}
 
 
 # ---------------------------------------------------------------------------
