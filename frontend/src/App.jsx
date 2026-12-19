@@ -61,6 +61,18 @@ function isPartyDomain() {
   }
 }
 
+function isXmasDomain() {
+  try {
+    return window.location.hostname === 'xmas.wicky.tv'
+  } catch {
+    return false
+  }
+}
+
+function XmasRootRoute() {
+  return <Navigate to="/xmas/admin" replace />
+}
+
 export default function App() {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -100,6 +112,9 @@ export default function App() {
               <Route path="/display" element={<XmasHost />} />
               <Route path="/" element={<XmasJoin />} />
             </>
+          )}
+          {isXmasDomain() && (
+            <Route path="/" element={<XmasRootRoute />} />
           )}
           <Route path="/memorial" element={<MemorialForm />} />
           <Route path="/memorial/display" element={<MemorialDisplay />} />
