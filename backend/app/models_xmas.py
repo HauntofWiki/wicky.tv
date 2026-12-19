@@ -46,7 +46,18 @@ class XmasParticipant(Base):
     event = relationship("XmasEvent", back_populates="participants")
     user = relationship("User", foreign_keys=[user_id])
 
-    __table_args__ = (UniqueConstraint("event_id", "user_id", name="uq_xmas_participant_event_user"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "event_id", "user_id",
+            name="uq_xmas_participant_event_user",
+            postgresql_nulls_not_distinct=False,
+        ),
+        UniqueConstraint(
+            "event_id", "guest_session",
+            name="uq_xmas_participant_event_guest",
+            postgresql_nulls_not_distinct=False,
+        ),
+    )
 
 
 class XmasGift(Base):

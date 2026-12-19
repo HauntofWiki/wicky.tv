@@ -51,7 +51,7 @@ def _set_guest_cookie(response: Response, guest_id: str):
 
 
 def _participant_out(participant: XmasParticipant) -> XmasParticipantOut:
-    profile = {}
+    profile = None
     if participant.user:
         profile = {
             "username": participant.user.username,

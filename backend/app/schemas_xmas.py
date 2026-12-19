@@ -51,7 +51,7 @@ class XmasParticipantOut(BaseModel):
     is_guest: bool = False
     guest_session: Optional[str] = None
     joined_at: datetime
-    profile: XmasParticipantProfile
+    profile: Optional[XmasParticipantProfile] = None
 
 
 class XmasGiftCreate(BaseModel):
