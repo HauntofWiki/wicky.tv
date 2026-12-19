@@ -41,7 +41,9 @@ export default function NavHeader() {
               <span style={styles.navLink} onClick={() => go('/people')}>beings</span>
               <span style={styles.navLink} onClick={() => go('/tags')}>relays</span>
               <span style={styles.navLink} onClick={() => go(`/@${user.username}`)}>@{user.username}</span>
-              <span style={styles.navLink} onClick={() => go('/config')}>config</span>
+              <span style={styles.navLink} onClick={() => go('/settings')}>settings</span>
+              <a style={styles.navLink} href="https://xmas.wicky.tv/">xmas</a>
+              <a style={styles.navLink} href="https://proggy.wicky.tv/">proggy</a>
               <span style={styles.navLink} onClick={handleLogout}>disconnect</span>
               {user.is_admin && (
                 <span style={styles.navLink} onClick={() => go('/admin')}>admin</span>
@@ -68,7 +70,9 @@ export default function NavHeader() {
           <span className="mobile-nav-menu-item" onClick={() => go('/people')}>beings</span>
           <span className="mobile-nav-menu-item" onClick={() => go('/tags')}>relays</span>
           <span className="mobile-nav-menu-item" onClick={() => go(`/@${user.username}`)}>@{user.username}</span>
-          <span className="mobile-nav-menu-item" onClick={() => go('/config')}>config</span>
+          <span className="mobile-nav-menu-item" onClick={() => go('/settings')}>settings</span>
+          <a className="mobile-nav-menu-item" href="https://xmas.wicky.tv/">xmas</a>
+          <a className="mobile-nav-menu-item" href="https://proggy.wicky.tv/">proggy</a>
           <span className="mobile-nav-menu-item" onClick={handleLogout}>disconnect</span>
           {user.is_admin && (
             <span className="mobile-nav-menu-item" onClick={() => go('/admin')}>admin</span>

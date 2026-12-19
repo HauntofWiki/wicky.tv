@@ -9,6 +9,7 @@ import {
   listXmasEvents,
   listXmasGifts,
   listXmasParticipants,
+  resetXmasEvent,
   updateXmasEvent,
   uploadXmasImage,
 } from '../api'
@@ -143,6 +144,20 @@ export default function XmasAdmin() {
       const gift = await drawXmasGift(event.id)
       setDrawResult(gift)
       await loadEventDetail(event.id)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleReset() {
+    if (!event) return
+    if (!window.confirm(`Reset ${event.holiday} ${event.year}? This clears all draws and un-opens gifts.`)) {
+      return
+    }
+    try {
+      await resetXmasEvent(event.id)
+      await loadEventDetail(event.id)
+      await loadEvents()
     } catch (err) {
       setError(err.message)
     }
@@ -328,6 +343,13 @@ export default function XmasAdmin() {
             <div style={styles.drawBox}>
               <button type="button" onClick={handleDraw} style={styles.drawBtn}>
                 draw next gift
+              </button>
+              <button
+                type="button"
+                onClick={handleReset}
+                style={{ ...styles.drawBtn, ...styles.resetBtn }}
+              >
+                reset event
               </button>
               {drawResult && (
                 <div style={styles.drawResult}>
@@ -522,6 +544,12 @@ const styles = {
   drawBtn: {
     fontSize: '16px',
     padding: '12px 24px',
+  },
+  resetBtn: {
+    marginLeft: '12px',
+    background: 'transparent',
+    border: '1px solid var(--border)',
+    color: 'var(--text-muted)',
   },
   drawResult: {
     marginTop: '16px',

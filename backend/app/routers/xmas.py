@@ -141,6 +141,34 @@ def update_event(
     return event
 
 
+@router.post("/events/{event_id}/reset")
+def reset_event(
+    event_id: int,
+    user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Reset an event: un-open all gifts, delete draws and lottery tickets, return to draft."""
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    db.query(XmasDraw).filter(XmasDraw.event_id == event_id).delete()
+    db.query(XmasLotteryTicket).filter(XmasLotteryTicket.event_id == event_id).delete()
+    db.query(XmasGift).filter(XmasGift.event_id == event_id).update(
+        {
+            "is_opened": False,
+            "opened_order": None,
+            "opened_at": None,
+        },
+        synchronize_session=False,
+    )
+    event.status = "draft"
+    event.lottery_total = 0
+    db.commit()
+    db.refresh(event)
+    return {"ok": True}
+
+
 # ---------------------------------------------------------------------------
 # Participants / joining
 # ---------------------------------------------------------------------------
