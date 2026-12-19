@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
-import { drawXmasGift, getCurrentXmasEvent, getXmasEventByRoomCode, updateXmasEvent } from '../api'
+import {
+  drawXmasGift,
+  getCurrentXmasEvent,
+  getXmasEventByRoomCode,
+  listXmasEvents,
+  updateXmasEvent,
+} from '../api'
 
 const BASE = '/api'
 const ROLL_DURATION_MS = 2500
@@ -100,6 +106,8 @@ export default function XmasHost() {
   const [displaySub, setDisplaySub] = useState('')
   const [lottery, setLottery] = useState(null)
   const [showTicket, setShowTicket] = useState(false)
+  const [events, setEvents] = useState([])
+  const [pickerOpen, setPickerOpen] = useState(false)
 
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
@@ -110,8 +118,9 @@ export default function XmasHost() {
     try {
       let targetEventId = eventId
       if (!targetEventId && !roomCode) {
-        const ev = await getCurrentXmasEvent()
+        const [ev, evs] = await Promise.all([getCurrentXmasEvent(), listXmasEvents()])
         targetEventId = ev.id
+        setEvents(evs)
       }
       const state = targetEventId
         ? await fetchHostState(targetEventId)
@@ -247,6 +256,11 @@ export default function XmasHost() {
           {event.holiday} {event.year}
         </h1>
         <div style={styles.headerActions}>
+          {events.length > 1 && (
+            <button style={styles.dadBtn} onClick={() => setPickerOpen((o) => !o)}>
+              {pickerOpen ? 'close' : 'change event'}
+            </button>
+          )}
           <button
             style={styles.dadBtn}
             onClick={() => {
@@ -269,6 +283,27 @@ export default function XmasHost() {
         </div>
         </div>
       </header>
+
+      {pickerOpen && (
+        <div style={styles.pickerBar}>
+          <label style={styles.pickerLabel}>show event:</label>
+          <select
+            style={styles.pickerSelect}
+            value={event.id}
+            onChange={(e) => {
+              const eventId = e.target.value
+              setPickerOpen(false)
+              navigate(`/xmas/display/${eventId}`)
+            }}
+          >
+            {events.map((ev) => (
+              <option key={ev.id} value={ev.id}>
+                {ev.holiday} {ev.year} ({ev.status})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <main style={styles.main}>
         <div style={styles.stage}>
@@ -385,6 +420,30 @@ const styles = {
     textTransform: 'uppercase',
     letterSpacing: '1px',
     cursor: 'pointer',
+  },
+  pickerBar: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '12px',
+    padding: '12px 24px',
+    background: 'rgba(255, 176, 0, 0.08)',
+    borderBottom: '1px solid rgba(255, 176, 0, 0.2)',
+  },
+  pickerLabel: {
+    fontSize: '14px',
+    color: 'rgba(255,255,255,0.7)',
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+  },
+  pickerSelect: {
+    fontSize: '16px',
+    padding: '8px 12px',
+    borderRadius: '6px',
+    border: '1px solid rgba(255, 176, 0, 0.4)',
+    background: '#080a08',
+    color: '#fff',
+    minWidth: '240px',
   },
   main: {
     flex: 1,
