@@ -442,8 +442,9 @@ export default function XmasHost() {
           <h3 style={styles.historyTitle}>party</h3>
           <div style={styles.people}>
             {participants.map((p) => (
-              <span key={p.id} style={styles.person}>
-                {p.nickname}
+              <span key={p.id} style={styles.person} title={p.profile?.username ? `@${p.profile.username}` : p.nickname}>
+                {p.profile?.display_name || p.nickname}
+                {p.profile?.title && <small style={styles.personTitle}>{p.profile.title}</small>}
               </span>
             ))}
           </div>
@@ -649,6 +650,15 @@ const styles = {
     color: '#ffb000',
     padding: '6px 12px',
     borderRadius: '4px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '2px',
+  },
+  personTitle: {
+    fontSize: '11px',
+    opacity: 0.8,
+    fontWeight: 'normal',
   },
   center: {
     display: 'flex',
