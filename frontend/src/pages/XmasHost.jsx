@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
-import { drawXmasGift, getCurrentXmasEvent, getXmasEventByRoomCode } from '../api'
+import { drawXmasGift, getCurrentXmasEvent, getXmasEventByRoomCode, updateXmasEvent } from '../api'
 
 const BASE = '/api'
 const ROLL_DURATION_MS = 2500
@@ -136,6 +136,16 @@ export default function XmasHost() {
     }, 5000)
     return () => clearInterval(interval)
   }, [id, roomCode])
+
+  async function handleStartParty() {
+    if (!eventIdRef.current) return
+    try {
+      await updateXmasEvent(eventIdRef.current, { status: 'running' })
+      await load()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   async function handleRoll() {
     if (rolling || !eventIdRef.current) return
@@ -273,7 +283,13 @@ export default function XmasHost() {
           {!showTicket && displaySub && <div style={styles.displaySub}>{displaySub}</div>}
         </div>
 
-        {!rolling && event.status !== 'closed' && (
+        {!rolling && event.status === 'draft' && (
+          <button style={styles.startBtn} onClick={handleStartParty}>
+            START PARTY
+          </button>
+        )}
+
+        {!rolling && (event.status === 'running' || event.status === 'open') && (
           <button
             style={{
               ...styles.rollBtn,
@@ -283,8 +299,12 @@ export default function XmasHost() {
             onClick={handleRoll}
             disabled={remaining === 0}
           >
-            {remaining === 0 ? 'all gifts opened' : 'roll next gift'}
+            {remaining === 0 ? 'ALL GIFTS OPENED' : 'ROLL NEXT GIFT'}
           </button>
+        )}
+
+        {!rolling && event.status === 'closed' && (
+          <div style={styles.closedMsg}>EVENT CLOSED</div>
         )}
       </main>
 
@@ -416,16 +436,37 @@ const styles = {
     fontWeight: 600,
   },
   rollBtn: {
-    fontSize: '20px',
-    padding: '18px 48px',
-    borderRadius: '8px',
+    fontSize: 'clamp(24px, 4vw, 48px)',
+    padding: 'clamp(18px, 3vw, 32px) clamp(48px, 8vw, 120px)',
+    borderRadius: '12px',
     border: 'none',
     background: '#e63946',
     color: '#fff',
+    fontWeight: 800,
+    textTransform: 'uppercase',
+    letterSpacing: '2px',
+    boxShadow: '0 0 32px rgba(230, 57, 70, 0.4)',
+    cursor: 'pointer',
+  },
+  startBtn: {
+    fontSize: 'clamp(28px, 5vw, 56px)',
+    padding: 'clamp(20px, 4vw, 40px) clamp(56px, 10vw, 140px)',
+    borderRadius: '12px',
+    border: 'none',
+    background: '#2a9d8f',
+    color: '#fff',
+    fontWeight: 800,
+    textTransform: 'uppercase',
+    letterSpacing: '2px',
+    boxShadow: '0 0 32px rgba(42, 157, 143, 0.4)',
+    cursor: 'pointer',
+  },
+  closedMsg: {
+    fontSize: 'clamp(24px, 4vw, 48px)',
+    color: 'rgba(255,255,255,0.5)',
     fontWeight: 700,
     textTransform: 'uppercase',
-    letterSpacing: '1px',
-    boxShadow: '0 0 24px rgba(230, 57, 70, 0.35)',
+    letterSpacing: '2px',
   },
   footer: {
     display: 'grid',
