@@ -157,6 +157,70 @@ export const getNotifications = (limit = 20, offset = 0) => request(`/notificati
 
 export const markNotificationsRead = () => request('/notifications/read', { method: 'POST' })
 
+// Xmas Proggy API
+
+export const listXmasEvents = () => request('/xmas/events')
+
+export const getXmasEvent = (id) => request(`/xmas/events/${id}`)
+
+export const createXmasEvent = (holiday, year) =>
+  request('/xmas/events', {
+    method: 'POST',
+    body: JSON.stringify({ holiday, year }),
+  })
+
+export const updateXmasEvent = (id, updates) =>
+  request(`/xmas/events/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(updates),
+  })
+
+export const joinXmasEvent = (id, nickname) =>
+  request(`/xmas/events/${id}/join`, {
+    method: 'POST',
+    body: JSON.stringify({ nickname }),
+  })
+
+export const listXmasParticipants = (id) => request(`/xmas/events/${id}/participants`)
+
+export const listXmasGifts = (id) => request(`/xmas/events/${id}/gifts`)
+
+export const createXmasGift = (id, gift) =>
+  request(`/xmas/events/${id}/gifts`, {
+    method: 'POST',
+    body: JSON.stringify(gift),
+  })
+
+export const updateXmasGift = (id, giftId, gift) =>
+  request(`/xmas/events/${id}/gifts/${giftId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(gift),
+  })
+
+export const deleteXmasGift = (id, giftId) =>
+  request(`/xmas/events/${id}/gifts/${giftId}`, { method: 'DELETE' })
+
+export const drawXmasGift = (id) =>
+  request(`/xmas/events/${id}/draw`, { method: 'POST' })
+
+export const listXmasDraws = (id) => request(`/xmas/events/${id}/draws`)
+
+export const uploadXmasImage = (file) => {
+  const form = new FormData()
+  form.append('file', file)
+  return fetch(`${BASE}/xmas/upload`, {
+    method: 'POST',
+    credentials: 'include',
+    body: form,
+  }).then(async (res) => {
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Upload failed' }))
+      throw new Error(err.detail || 'Upload failed')
+    }
+    return res.json()
+  })
+}
+
 export const uploadAvatar = (file) => {
   const form = new FormData()
   form.append('file', file)

@@ -19,6 +19,7 @@ import PublicFeed from './pages/PublicFeed'
 import Notifications from './pages/Notifications'
 import WeddingForm from './pages/WeddingForm'
 import WeddingDisplay from './pages/WeddingDisplay'
+import XmasGiftEntry from './pages/XmasGiftEntry'
 
 const AuthContext = createContext(null)
 
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="/tags/:tag" element={<Tags />} />
           <Route path="/wedding" element={<WeddingForm />} />
           <Route path="/wedding/display" element={<WeddingDisplay />} />
+          <Route path="/xmas/events/:id/gifts" element={<ProtectedRoute><XmasGiftEntry /></ProtectedRoute>} />
           <Route path="/:username" element={<Profile />} />
           <Route path="/" element={<RootRoute />} />
         </Routes>
