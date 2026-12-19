@@ -1,0 +1,366 @@
+import { useEffect, useRef, useState } from 'react'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { drawXmasGift, getXmasEventByRoomCode } from '../api'
+
+const BASE = '/api'
+const ROLL_DURATION_MS = 2500
+const TICK_MS = 80
+
+async function fetchHostState(eventId) {
+  const res = await fetch(`${BASE}/xmas/events/${eventId}/host`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Failed to load host state')
+  return res.json()
+}
+
+async function fetchHostStateByRoom(roomCode) {
+  const event = await getXmasEventByRoomCode(roomCode)
+  return fetchHostState(event.id)
+}
+
+function playDefaultRevealSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const now = ctx.currentTime
+    const notes = [523.25, 659.25, 783.99, 1046.5]
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.value = freq
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      const t = now + i * 0.12
+      osc.start(t)
+      gain.gain.setValueAtTime(0, t)
+      gain.gain.linearRampToValueAtTime(0.15, t + 0.03)
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4)
+      osc.stop(t + 0.4)
+    })
+  } catch {
+    // ignore
+  }
+}
+
+function playCustomSound(url) {
+  return new Promise((resolve) => {
+    const audio = new Audio(url)
+    audio.volume = 0.8
+    audio.onended = resolve
+    audio.onerror = resolve
+    audio.play().then(resolve).catch(resolve)
+    setTimeout(() => {
+      audio.pause()
+      resolve()
+    }, 3000)
+  })
+}
+
+export default function XmasHost() {
+  const { id } = useParams()
+  const [searchParams] = useSearchParams()
+  const roomCode = searchParams.get('room')
+  const [event, setEvent] = useState(null)
+  const [gifts, setGifts] = useState([])
+  const [draws, setDraws] = useState([])
+  const [participants, setParticipants] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const [rolling, setRolling] = useState(false)
+  const [displayText, setDisplayText] = useState('Ready to roll')
+  const [displaySub, setDisplaySub] = useState('')
+
+  const tickRef = useRef(null)
+  const eventIdRef = useRef(null)
+
+  async function load() {
+    const eventId = id ? Number(id) : null
+    if (!eventId && !roomCode) {
+      setError('Event ID or room code required.')
+      setLoading(false)
+      return
+    }
+    try {
+      const state = eventId
+        ? await fetchHostState(eventId)
+        : await fetchHostStateByRoom(roomCode)
+      eventIdRef.current = state.event.id
+      setEvent(state.event)
+      setGifts(state.gifts)
+      setDraws(state.draws)
+      setParticipants(state.participants)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    load()
+    const interval = setInterval(() => {
+      if (eventIdRef.current && !rolling) load()
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [id, roomCode])
+
+  async function handleRoll() {
+    if (rolling || !eventIdRef.current) return
+    setRolling(true)
+    setDisplayText('Rolling...')
+    setDisplaySub('')
+
+    const pool = gifts.filter((g) => !g.is_opened)
+    const tickPool = pool.length > 0 ? pool : gifts
+
+    tickRef.current = setInterval(() => {
+      const randomGift = tickPool[Math.floor(Math.random() * tickPool.length)]
+      setDisplayText(randomGift?.to_display_name || '???')
+      setDisplaySub(randomGift?.description || '')
+    }, TICK_MS)
+
+    let drawnGift = null
+    try {
+      drawnGift = await drawXmasGift(eventIdRef.current)
+    } catch (err) {
+      setError(err.message)
+      clearInterval(tickRef.current)
+      setRolling(false)
+      return
+    }
+
+    setTimeout(() => {
+      clearInterval(tickRef.current)
+      setDisplayText(drawnGift.to_display_name)
+      setDisplaySub(
+        `${drawnGift.is_secret_santa ? 'Secret Santa gift' : `From: ${drawnGift.from_display_name}`}` +
+          (drawnGift.description ? ` — ${drawnGift.description}` : '')
+      )
+      setRolling(false)
+      load()
+
+      if (event?.sound_url) {
+        playCustomSound(event.sound_url)
+      } else {
+        playDefaultRevealSound()
+      }
+    }, ROLL_DURATION_MS)
+  }
+
+  useEffect(() => {
+    function onKey(e) {
+      if (e.code === 'Space' && !rolling) {
+        e.preventDefault()
+        handleRoll()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [rolling, event, gifts])
+
+  if (loading) {
+    return (
+      <div style={styles.screen}>
+        <div style={styles.center}>loading...</div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div style={styles.screen}>
+        <div style={styles.center} className="error">
+          {error}
+        </div>
+      </div>
+    )
+  }
+
+  if (!event) {
+    return (
+      <div style={styles.screen}>
+        <div style={styles.center}>no event found.</div>
+      </div>
+    )
+  }
+
+  const remaining = gifts.filter((g) => !g.is_opened).length
+
+  return (
+    <div style={styles.screen}>
+      <header style={styles.header}>
+        <h1 style={styles.title}>
+          {event.holiday} {event.year}
+        </h1>
+        <div style={styles.meta}>
+          {event.room_code && <span>room: {event.room_code}</span>}
+          <span>remaining: {remaining}</span>
+          <span>opened: {draws.length}</span>
+        </div>
+      </header>
+
+      <main style={styles.main}>
+        <div style={styles.stage}>
+          <div style={styles.displayText}>{displayText}</div>
+          {displaySub && <div style={styles.displaySub}>{displaySub}</div>}
+        </div>
+
+        {!rolling && event.status !== 'closed' && (
+          <button
+            style={{
+              ...styles.rollBtn,
+              opacity: remaining === 0 ? 0.5 : 1,
+              cursor: remaining === 0 ? 'not-allowed' : 'pointer',
+            }}
+            onClick={handleRoll}
+            disabled={remaining === 0}
+          >
+            {remaining === 0 ? 'all gifts opened' : 'roll next gift'}
+          </button>
+        )}
+      </main>
+
+      <footer style={styles.footer}>
+        <div style={styles.history}>
+          <h3 style={styles.historyTitle}>draws</h3>
+          <ol style={styles.drawList}>
+            {draws.map((d) => {
+              const gift = gifts.find((g) => g.id === d.gift_id)
+              return (
+                <li key={d.id} style={styles.drawItem}>
+                  <strong>#{d.round_number}</strong> {gift?.to_display_name || '?'}
+                  {gift?.description && <span> — {gift.description}</span>}
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+        <div style={styles.participants}>
+          <h3 style={styles.historyTitle}>party</h3>
+          <div style={styles.people}>
+            {participants.map((p) => (
+              <span key={p.id} style={styles.person}>
+                {p.nickname}
+              </span>
+            ))}
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
+}
+
+const styles = {
+  screen: {
+    minHeight: '100vh',
+    background: '#0a0a0f',
+    color: '#fff',
+    display: 'flex',
+    flexDirection: 'column',
+    fontFamily: 'system-ui, sans-serif',
+  },
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '24px 40px',
+    borderBottom: '1px solid rgba(255,255,255,0.1)',
+  },
+  title: {
+    margin: 0,
+    fontSize: '28px',
+    color: 'var(--accent, #00d4aa)',
+  },
+  meta: {
+    display: 'flex',
+    gap: '24px',
+    fontSize: '14px',
+    color: 'rgba(255,255,255,0.6)',
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+  },
+  main: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '40px',
+    textAlign: 'center',
+  },
+  stage: {
+    marginBottom: '48px',
+  },
+  displayText: {
+    fontSize: 'clamp(48px, 10vw, 120px)',
+    fontWeight: 800,
+    lineHeight: 1.1,
+    textShadow: '0 0 40px rgba(0, 212, 170, 0.3)',
+    minHeight: '1.2em',
+  },
+  displaySub: {
+    marginTop: '20px',
+    fontSize: 'clamp(18px, 3vw, 32px)',
+    color: 'rgba(255,255,255,0.75)',
+    minHeight: '1.3em',
+  },
+  rollBtn: {
+    fontSize: '20px',
+    padding: '18px 48px',
+    borderRadius: '8px',
+    border: 'none',
+    background: 'var(--accent, #00d4aa)',
+    color: '#000',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+  },
+  footer: {
+    display: 'grid',
+    gridTemplateColumns: '2fr 1fr',
+    gap: '24px',
+    padding: '24px 40px',
+    borderTop: '1px solid rgba(255,255,255,0.1)',
+    fontSize: '14px',
+  },
+  historyTitle: {
+    margin: '0 0 12px 0',
+    fontSize: '12px',
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+    color: 'rgba(255,255,255,0.5)',
+  },
+  drawList: {
+    margin: 0,
+    padding: 0,
+    listStyle: 'none',
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+  },
+  drawItem: {
+    background: 'rgba(255,255,255,0.06)',
+    padding: '6px 12px',
+    borderRadius: '4px',
+  },
+  people: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+  },
+  person: {
+    background: 'rgba(0, 212, 170, 0.12)',
+    color: 'var(--accent, #00d4aa)',
+    padding: '6px 12px',
+    borderRadius: '4px',
+  },
+  center: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '100vh',
+    fontSize: '20px',
+  },
+}

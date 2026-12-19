@@ -23,6 +23,10 @@ import MemorialForm from './pages/MemorialForm'
 import MemorialDisplay from './pages/MemorialDisplay'
 import MemorialHome from './pages/MemorialHome'
 import MemorialPrintQR from './pages/MemorialPrintQR'
+import XmasGiftEntry from './pages/XmasGiftEntry'
+import XmasAdmin from './pages/XmasAdmin'
+import XmasHost from './pages/XmasHost'
+import XmasJoin from './pages/XmasJoin'
 
 const AuthContext = createContext(null)
 
@@ -47,6 +51,14 @@ function AdminRoute({ children }) {
   if (loading) return null
   if (!user) return <Navigate to="/login" replace />
   return user.is_admin ? children : <Navigate to="/home" replace />
+}
+
+function isPartyDomain() {
+  try {
+    return window.location.hostname === 'proggy.wicky.tv'
+  } catch {
+    return false
+  }
 }
 
 export default function App() {
@@ -80,6 +92,15 @@ export default function App() {
           <Route path="/tags/:tag" element={<Tags />} />
           <Route path="/wedding" element={<WeddingForm />} />
           <Route path="/wedding/display" element={<WeddingDisplay />} />
+          <Route path="/xmas/events/:id/gifts" element={<ProtectedRoute><XmasGiftEntry /></ProtectedRoute>} />
+          <Route path="/xmas/admin" element={<AdminRoute><XmasAdmin /></AdminRoute>} />
+          <Route path="/xmas/display/:id" element={<XmasHost />} />
+          {isPartyDomain() && (
+            <>
+              <Route path="/display" element={<XmasHost />} />
+              <Route path="/" element={<XmasJoin />} />
+            </>
+          )}
           <Route path="/memorial" element={<MemorialForm />} />
           <Route path="/memorial/display" element={<MemorialDisplay />} />
           <Route path="/memorial/home" element={<MemorialHome />} />

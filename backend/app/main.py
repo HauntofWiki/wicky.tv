@@ -11,7 +11,8 @@ from sqlalchemy import text
 from app.auth import hash_password
 from app.database import Base, SessionLocal, engine
 from app.models import User
-from app.routers import access, admin, auth, blocks, follows, memorial, notifications, posts, users, wedding
+import app.models_xmas  # noqa: F401 — registers Xmas tables with Base.metadata
+from app.routers import access, admin, auth, blocks, follows, memorial, notifications, posts, users, wedding, xmas
 
 limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(title="wicky.tv API")
@@ -20,7 +21,12 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "https://wicky.tv"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://wicky.tv",
+        "https://xmas.wicky.tv",
+        "https://proggy.wicky.tv",
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -36,6 +42,7 @@ app.include_router(notifications.router)
 app.include_router(access.router)
 app.include_router(wedding.router)
 app.include_router(memorial.router)
+app.include_router(xmas.router, prefix="/api")
 
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/uploads")
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR, check_dir=False), name="uploads")
