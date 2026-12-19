@@ -98,9 +98,12 @@ export default function XmasHost() {
   const [rolling, setRolling] = useState(false)
   const [displayText, setDisplayText] = useState('Ready to roll')
   const [displaySub, setDisplaySub] = useState('')
+  const [lottery, setLottery] = useState(null)
+  const [showTicket, setShowTicket] = useState(false)
 
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
+  const ticketTimeoutRef = useRef(null)
 
   async function load() {
     const eventId = id ? Number(id) : null
@@ -118,6 +121,7 @@ export default function XmasHost() {
       setGifts(state.gifts)
       setDraws(state.draws)
       setParticipants(state.participants)
+      setLottery(state.lottery || null)
     } catch (err) {
       setError(err.message)
     } finally {
