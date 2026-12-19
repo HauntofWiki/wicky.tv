@@ -15,7 +15,6 @@ import Settings from './pages/Settings'
 import Signup from './pages/Signup'
 import Tags from './pages/Tags'
 import TagsIndex from './pages/TagsIndex'
-import PublicFeed from './pages/PublicFeed'
 import Notifications from './pages/Notifications'
 import WeddingForm from './pages/WeddingForm'
 import WeddingDisplay from './pages/WeddingDisplay'
@@ -43,7 +42,7 @@ function ProtectedRoute({ children }) {
 function RootRoute() {
   const { user, loading } = useAuth()
   if (loading) return null
-  return user ? <Navigate to="/home" replace /> : <PublicFeed />
+  return user ? <Navigate to="/home" replace /> : <Navigate to="/login" replace />
 }
 
 function AdminRoute({ children }) {
@@ -107,6 +106,7 @@ export default function App() {
           <Route path="/xmas/events/:id/gifts" element={<ProtectedRoute><XmasGiftEntry /></ProtectedRoute>} />
           <Route path="/xmas/admin" element={<AdminRoute><XmasAdmin /></AdminRoute>} />
           <Route path="/xmas/display/:id" element={<XmasHost />} />
+          <Route path="/xmas/dadmode" element={<XmasDadMode />} />
           {isPartyDomain() && (
             <>
               <Route path="/display" element={<XmasHost />} />
