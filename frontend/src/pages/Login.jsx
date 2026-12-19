@@ -1,8 +1,22 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { login, requestAccess } from '../api'
 
 import { useAuth } from '../App'
+
+function isXmasDomain() {
+  try {
+    const host = window.location.hostname
+    return host === 'xmas.wicky.tv' || host === 'proggy.wicky.tv'
+  } catch {
+    return false
+  }
+}
+
+function postLoginPath() {
+  if (isXmasDomain()) return '/xmas/home'
+  return '/home'
+}
 
 export default function Login() {
   const { setUser } = useAuth()
@@ -12,6 +26,17 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [xmas, setXmas] = useState(false)
+
+  useEffect(() => {
+    setXmas(isXmasDomain())
+    if (isXmasDomain()) {
+      document.body.classList.add('xmas-theme')
+    }
+    return () => {
+      document.body.classList.remove('xmas-theme')
+    }
+  }, [])
 
   const [requesting, setRequesting] = useState(false)
   const [reqEmail, setReqEmail] = useState('')
@@ -26,7 +51,7 @@ export default function Login() {
     try {
       const user = await login(username, password)
       setUser(user)
-      navigate('/home')
+      navigate(postLoginPath())
     } catch (err) {
       setError(err.message)
     } finally {
@@ -50,10 +75,12 @@ export default function Login() {
   return (
     <div style={styles.page}>
       <div style={styles.topLeft}>
-        <span style={styles.logo} onClick={() => navigate('/')}>wicky.tv</span>
+        <span style={styles.logo} onClick={() => navigate(xmas ? '/xmas/home' : '/')}>
+          {xmas ? 'xmas proggy' : 'wicky.tv'}
+        </span>
       </div>
       <div style={styles.box}>
-        <h1 style={styles.title}>wicky.tv</h1>
+        <h1 style={styles.title}>{xmas ? 'xmas proggy' : 'wicky.tv'}</h1>
         <form onSubmit={handleSubmit} style={styles.form}>
           <div style={styles.field}>
             <label>username or email</label>

@@ -64,7 +64,8 @@ function isPartyDomain() {
 
 function isXmasDomain() {
   try {
-    return window.location.hostname === 'xmas.wicky.tv'
+    const host = window.location.hostname
+    return host === 'xmas.wicky.tv' || host === 'proggy.wicky.tv'
   } catch {
     return false
   }
@@ -87,6 +88,14 @@ export default function App() {
       .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    if (isXmasDomain()) {
+      document.documentElement.classList.add('xmas-theme')
+    } else {
+      document.documentElement.classList.remove('xmas-theme')
+    }
   }, [])
 
   return (

@@ -16,6 +16,18 @@
   --error: #ff4444;
 }
 
+.xmas-theme {
+  --bg: #0d1a10;
+  --surface: #122414;
+  --border: #234a23;
+  --text: #f0f0e6;
+  --text-muted: #7fa37f;
+  --accent: #d42424;
+  --accent-hover: #ff3b3b;
+  --title: #ffd700;
+  --error: #ff6666;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
