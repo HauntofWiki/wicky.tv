@@ -197,6 +197,9 @@ export const updateXmasEvent = (id, updates) =>
     body: JSON.stringify(updates),
   })
 
+export const resetXmasEvent = (id) =>
+  request(`/xmas/events/${id}/reset`, { method: 'POST' })
+
 export const joinXmasEvent = (id, nickname) =>
   request(`/xmas/events/${id}/join`, {
     method: 'POST',
