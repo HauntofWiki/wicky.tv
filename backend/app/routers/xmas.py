@@ -73,6 +73,32 @@ def list_events(
     )
 
 
+@router.get("/events/current", response_model=XmasEventOut)
+def get_current_event(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the current event: running first, then open, then the latest."""
+    event = (
+        db.query(XmasEvent)
+        .filter(XmasEvent.status == "running")
+        .order_by(XmasEvent.created_at.desc())
+        .first()
+    )
+    if not event:
+        event = (
+            db.query(XmasEvent)
+            .filter(XmasEvent.status.in_(["open", "draft"]))
+            .order_by(XmasEvent.created_at.desc())
+            .first()
+        )
+    if not event:
+        event = db.query(XmasEvent).order_by(XmasEvent.created_at.desc()).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="No events found")
+    return event
+
+
 @router.get("/events/{event_id}", response_model=XmasEventOut)
 def get_event(
     event_id: int,
