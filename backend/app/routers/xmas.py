@@ -327,6 +327,41 @@ def list_draws(
     )
 
 
+@router.get("/events/{event_id}/host")
+def host_state(event_id: int, db: Session = Depends(get_db)):
+    """Public read-only host display state for the TV / party display."""
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if event.status not in {"open", "running", "closed"}:
+        raise HTTPException(status_code=403, detail="Event not yet open")
+
+    gifts = (
+        db.query(XmasGift)
+        .filter(XmasGift.event_id == event_id)
+        .order_by(XmasGift.created_at.asc())
+        .all()
+    )
+    draws = (
+        db.query(XmasDraw)
+        .filter(XmasDraw.event_id == event_id)
+        .order_by(XmasDraw.round_number.asc())
+        .all()
+    )
+    participants = (
+        db.query(XmasParticipant)
+        .filter(XmasParticipant.event_id == event_id)
+        .all()
+    )
+
+    return {
+        "event": XmasEventOut.model_validate(event),
+        "gifts": [XmasGiftOut.model_validate(g) for g in gifts],
+        "draws": [XmasDrawOut.model_validate(d) for d in draws],
+        "participants": [XmasParticipantOut.model_validate(p) for p in participants],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

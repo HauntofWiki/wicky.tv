@@ -11,6 +11,7 @@ class XmasEventCreate(BaseModel):
 class XmasEventUpdate(BaseModel):
     status: Optional[str] = None
     room_code: Optional[str] = None
+    sound_url: Optional[str] = None
 
 
 class XmasEventOut(BaseModel):
@@ -21,6 +22,7 @@ class XmasEventOut(BaseModel):
     year: int
     status: str
     room_code: Optional[str]
+    sound_url: Optional[str]
     created_by_user_id: int
     created_at: datetime
     updated_at: datetime

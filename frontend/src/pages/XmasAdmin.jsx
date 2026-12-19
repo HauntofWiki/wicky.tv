@@ -10,6 +10,7 @@ import {
   listXmasGifts,
   listXmasParticipants,
   updateXmasEvent,
+  uploadXmasImage,
 } from '../api'
 
 const STATUSES = ['draft', 'open', 'running', 'closed']
@@ -29,6 +30,7 @@ export default function XmasAdmin() {
   const [newHoliday, setNewHoliday] = useState('Christmas')
   const [newYear, setNewYear] = useState(new Date().getFullYear())
   const [roomCode, setRoomCode] = useState('')
+  const [soundUploading, setSoundUploading] = useState(false)
 
   async function loadEvents() {
     try {
@@ -92,6 +94,31 @@ export default function XmasAdmin() {
     if (!event) return
     try {
       await updateXmasEvent(event.id, { room_code: roomCode })
+      await loadEventDetail(event.id)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleSoundUpload(e) {
+    const file = e.target.files[0]
+    if (!file || !event) return
+    setSoundUploading(true)
+    try {
+      const { url } = await uploadXmasImage(file)
+      await updateXmasEvent(event.id, { sound_url: url })
+      await loadEventDetail(event.id)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setSoundUploading(false)
+    }
+  }
+
+  async function handleClearSound() {
+    if (!event) return
+    try {
+      await updateXmasEvent(event.id, { sound_url: '' })
       await loadEventDetail(event.id)
     } catch (err) {
       setError(err.message)
@@ -239,6 +266,28 @@ export default function XmasAdmin() {
               <button type="button" onClick={handleRoomCodeSave}>
                 save code
               </button>
+            </div>
+
+            <div style={styles.row}>
+              <div style={styles.field}>
+                <label>reveal sound (optional, max ~3s recommended)</label>
+                {event.sound_url ? (
+                  <div style={styles.soundRow}>
+                    <audio controls src={event.sound_url} style={styles.audio} />
+                    <button type="button" onClick={handleClearSound} style={styles.textBtn}>
+                      clear
+                    </button>
+                  </div>
+                ) : (
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    onChange={handleSoundUpload}
+                    disabled={soundUploading}
+                  />
+                )}
+                {soundUploading && <span style={styles.muted}>uploading...</span>}
+              </div>
             </div>
 
             <div style={styles.drawBox}>
@@ -510,6 +559,22 @@ const styles = {
     gap: '8px',
   },
   drawItem: {
+    fontSize: '14px',
+  },
+  soundRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  audio: {
+    height: '36px',
+  },
+  textBtn: {
+    background: 'none',
+    border: 'none',
+    color: 'var(--accent)',
+    cursor: 'pointer',
+    padding: '0',
     fontSize: '14px',
   },
   secondaryBtn: {
