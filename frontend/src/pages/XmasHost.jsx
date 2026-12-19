@@ -117,10 +117,11 @@ export default function XmasHost() {
     const eventId = id ? Number(id) : null
     try {
       let targetEventId = eventId
+      const [evs] = await Promise.all([listXmasEvents()])
+      setEvents(evs)
       if (!targetEventId && !roomCode) {
-        const [ev, evs] = await Promise.all([getCurrentXmasEvent(), listXmasEvents()])
+        const ev = await getCurrentXmasEvent()
         targetEventId = ev.id
-        setEvents(evs)
       }
       const state = targetEventId
         ? await fetchHostState(targetEventId)
