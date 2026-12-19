@@ -212,6 +212,9 @@ export const getMyXmasParticipant = (id) => request(`/xmas/events/${id}/particip
 
 export const getMyAnyXmasParticipant = () => request(`/xmas/participants/me`)
 
+export const leaveXmasEvent = (id) =>
+  request(`/xmas/events/${id}/participants/me`, { method: 'DELETE' })
+
 export const listXmasReactions = (id) => request(`/xmas/events/${id}/reactions`)
 
 export const createXmasReaction = (id, emoji) =>

@@ -335,6 +335,31 @@ def get_any_current_participant(
     return _participant_out(participant)
 
 
+@router.delete("/events/{event_id}/participants/me")
+def leave_event(
+    event_id: int,
+    request: Request,
+    response: Response,
+    user: User = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    participant = _current_participant(event_id, user, _guest_id(request), db)
+    if not participant:
+        raise HTTPException(status_code=404, detail="Not a participant in this event")
+
+    db.delete(participant)
+    db.commit()
+
+    if participant.is_guest:
+        response.delete_cookie(key=GUEST_COOKIE, domain=".wicky.tv")
+
+    return {"ok": True}
+
+
 
 # ---------------------------------------------------------------------------
 # File upload (B2)
