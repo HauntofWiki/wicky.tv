@@ -26,6 +26,7 @@ import XmasGiftEntry from './pages/XmasGiftEntry'
 import XmasAdmin from './pages/XmasAdmin'
 import XmasHost from './pages/XmasHost'
 import XmasJoin from './pages/XmasJoin'
+import XmasDadMode from './pages/XmasDadMode'
 
 const AuthContext = createContext(null)
 
