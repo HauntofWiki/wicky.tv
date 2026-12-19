@@ -46,6 +46,9 @@ class LoginRequest(BaseModel):
     password: str
 
 
+SESSION_COOKIE_DOMAIN = os.environ.get("SESSION_COOKIE_DOMAIN")
+
+
 def _set_session_cookie(response: Response, session_id: str):
     response.set_cookie(
         key=SESSION_COOKIE,
@@ -54,6 +57,7 @@ def _set_session_cookie(response: Response, session_id: str):
         samesite="lax",
         secure=SECURE_COOKIES,
         max_age=COOKIE_MAX_AGE,
+        domain=SESSION_COOKIE_DOMAIN,
     )
 
 
@@ -119,7 +123,7 @@ def logout(
     if session_id:
         db.query(SessionModel).filter(SessionModel.id == session_id).delete()
         db.commit()
-    response.delete_cookie(SESSION_COOKIE)
+    response.delete_cookie(SESSION_COOKIE, domain=SESSION_COOKIE_DOMAIN)
     return {"ok": True}
 
 
