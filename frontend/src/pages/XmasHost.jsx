@@ -115,6 +115,13 @@ export default function XmasHost() {
       return false
     }
   })
+  const [dadRoll, setDadRoll] = useState(() => {
+    try {
+      return localStorage.getItem('xmasDadRoll') === 'true'
+    } catch {
+      return false
+    }
+  })
 
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
@@ -139,6 +146,18 @@ export default function XmasHost() {
       setDraws(state.draws)
       setParticipants(state.participants)
       setLottery(state.lottery || null)
+
+      if (state.draws && state.draws.length > 0 && state.gifts) {
+        const latestDraw = state.draws[state.draws.length - 1]
+        const latestGift = state.gifts.find((g) => g.id === latestDraw.gift_id)
+        if (latestGift) {
+          setDisplayText(latestGift.to_display_name)
+          setDisplaySub(
+            `${latestGift.is_secret_santa ? 'Secret Santa gift' : `From: ${latestGift.from_display_name}`}` +
+              (latestGift.description ? ` — ${latestGift.description}` : '')
+          )
+        }
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -159,6 +178,16 @@ export default function XmasHost() {
     setAutoDad(next)
     try {
       localStorage.setItem('xmasAutoDad', String(next))
+    } catch {
+      // ignore
+    }
+  }
+
+  function toggleDadRoll() {
+    const next = !dadRoll
+    setDadRoll(next)
+    try {
+      localStorage.setItem('xmasDadRoll', String(next))
     } catch {
       // ignore
     }
@@ -187,15 +216,6 @@ export default function XmasHost() {
     setDisplayText('Rolling...')
     setDisplaySub('')
 
-    const pool = gifts.filter((g) => !g.is_opened)
-    const tickPool = pool.length > 0 ? pool : gifts
-
-    tickRef.current = setInterval(() => {
-      const randomGift = tickPool[Math.floor(Math.random() * tickPool.length)]
-      setDisplayText(randomGift?.to_display_name || '???')
-      setDisplaySub(randomGift?.description || '')
-    }, TICK_MS)
-
     let drawnGift = null
     try {
       drawnGift = await drawXmasGift(eventIdRef.current)
@@ -205,6 +225,20 @@ export default function XmasHost() {
       setRolling(false)
       return
     }
+
+    if (dadRoll) {
+      goToDadMode(drawnGift.to_display_name || 'DOBIE', true)
+      return
+    }
+
+    const pool = gifts.filter((g) => !g.is_opened)
+    const tickPool = pool.length > 0 ? pool : gifts
+
+    tickRef.current = setInterval(() => {
+      const randomGift = tickPool[Math.floor(Math.random() * tickPool.length)]
+      setDisplayText(randomGift?.to_display_name || '???')
+      setDisplaySub(randomGift?.description || '')
+    }, TICK_MS)
 
     setTimeout(() => {
       clearInterval(tickRef.current)
@@ -308,6 +342,13 @@ export default function XmasHost() {
             title="Automatically show Dad Mode after each roll"
           >
             auto dad {autoDad ? 'on' : 'off'}
+          </button>
+          <button
+            style={{ ...styles.dadBtn, ...(dadRoll ? styles.dadBtnActive : {}) }}
+            onClick={toggleDadRoll}
+            title="Use Dad Mode animation as the roll reveal"
+          >
+            dad roll {dadRoll ? 'on' : 'off'}
           </button>
           <div style={styles.meta}>
           {event.room_code && <span>room: {event.room_code}</span>}
