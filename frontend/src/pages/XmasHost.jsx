@@ -120,9 +120,8 @@ export default function XmasHost() {
       const [evs] = await Promise.all([listXmasEvents()])
       setEvents(evs)
       if (!targetEventId && !roomCode) {
-        const [ev, evs] = await Promise.all([getCurrentXmasEvent(), listXmasEvents()])
+        const ev = await getCurrentXmasEvent()
         targetEventId = ev.id
-        setEvents(evs)
       }
       const state = targetEventId
         ? await fetchHostState(targetEventId)
@@ -258,7 +257,7 @@ export default function XmasHost() {
           {event.holiday} {event.year}
         </h1>
         <div style={styles.headerActions}>
-          {events.length > 1 && (
+          {events.length > 0 && (
             <button style={styles.dadBtn} onClick={() => setPickerOpen((o) => !o)}>
               {pickerOpen ? 'close' : 'change event'}
             </button>
