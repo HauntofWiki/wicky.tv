@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../App'
 import { getMe } from '../api'
-import { getXmasEvent, getXmasEventByRoomCode, getMyXmasParticipant, getMyAnyXmasParticipant, joinXmasEvent, listXmasParticipants, listXmasReactions, createXmasReaction } from '../api'
+import { getXmasEvent, getXmasEventByRoomCode, getMyXmasParticipant, getMyAnyXmasParticipant, joinXmasEvent, leaveXmasEvent, listXmasParticipants, listXmasReactions, createXmasReaction } from '../api'
 import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
 
@@ -18,6 +18,14 @@ export default function XmasJoin() {
   const [joined, setJoined] = useState(false)
   const [participants, setParticipants] = useState([])
   const [reactions, setReactions] = useState([])
+  const [customEmoji, setCustomEmoji] = useState('')
+  const [lastEmoji, setLastEmoji] = useState(() => {
+    try {
+      return localStorage.getItem('xmasLastEmoji') || ''
+    } catch {
+      return ''
+    }
+  })
 
   const EMOJIS = ['🎄', '🎁', '🎅', '🤶', '☃️', '❄️', '🔔', '🦌', '🍪', '🕯️']
 
@@ -123,11 +131,41 @@ export default function XmasJoin() {
   }
 
   async function sendReaction(emoji) {
-    if (!event) return
+    if (!event || !emoji) return
     try {
       await createXmasReaction(event.id, emoji)
+      if (!EMOJIS.includes(emoji)) {
+        setLastEmoji(emoji)
+        try {
+          localStorage.setItem('xmasLastEmoji', emoji)
+        } catch {
+          // ignore
+        }
+      }
       const rxns = await listXmasReactions(event.id)
       setReactions(rxns)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function sendCustomEmoji(e) {
+    e.preventDefault()
+    const emoji = customEmoji.trim()
+    if (!emoji) return
+    await sendReaction(emoji)
+    setCustomEmoji('')
+  }
+
+  async function handleLeave() {
+    if (!event || !window.confirm('leave this lobby?')) return
+    try {
+      await leaveXmasEvent(event.id)
+      setJoined(false)
+      setEvent(null)
+      setParticipants([])
+      setReactions([])
+      setRoomCode('')
     } catch (err) {
       setError(err.message)
     }
@@ -178,7 +216,7 @@ export default function XmasJoin() {
             <div style={styles.lobby}>
               <h3 style={styles.lobbyTitle}>cheer</h3>
               <div style={styles.reactionCloud}>
-                {reactions.slice(-20).map((r, i) => (
+                {reactions.slice(-30).map((r, i) => (
                   <span key={`${r.id}-${i}`} style={styles.reaction}>{r.emoji}</span>
                 ))}
               </div>
@@ -193,7 +231,30 @@ export default function XmasJoin() {
                   {e}
                 </button>
               ))}
+              {lastEmoji && !EMOJIS.includes(lastEmoji) && (
+                <button type="button" style={styles.emojiBtn} onClick={() => sendReaction(lastEmoji)}>
+                  {lastEmoji}
+                </button>
+              )}
             </div>
+            <form onSubmit={sendCustomEmoji} style={styles.customEmojiForm}>
+              <input
+                type="text"
+                value={customEmoji}
+                onChange={(e) => setCustomEmoji(e.target.value.slice(0, 2))}
+                placeholder="custom emoji"
+                style={styles.customEmojiInput}
+              />
+              <button type="submit" disabled={!customEmoji.trim()}>
+                send
+              </button>
+            </form>
+          </div>
+
+          <div style={styles.leaveRow}>
+            <button type="button" onClick={handleLeave} style={styles.leaveBtn}>
+              leave lobby
+            </button>
           </div>
 
           {user ? (
@@ -384,5 +445,27 @@ const styles = {
     border: '1px solid var(--border)',
     borderRadius: '6px',
     cursor: 'pointer',
+  },
+  customEmojiForm: {
+    display: 'flex',
+    gap: '8px',
+    marginTop: '12px',
+    justifyContent: 'center',
+  },
+  customEmojiInput: {
+    width: '120px',
+    textAlign: 'center',
+  },
+  leaveRow: {
+    marginTop: '8px',
+    display: 'flex',
+    justifyContent: 'center',
+  },
+  leaveBtn: {
+    background: 'transparent',
+    border: '1px solid var(--border)',
+    color: 'var(--text-muted)',
+    fontSize: '13px',
+    padding: '6px 12px',
   },
 }
