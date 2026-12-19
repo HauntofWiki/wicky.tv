@@ -257,7 +257,7 @@ export default function XmasHost() {
           {event.holiday} {event.year}
         </h1>
         <div style={styles.headerActions}>
-          {events.length > 1 && (
+          {events.length > 0 && (
             <button style={styles.dadBtn} onClick={() => setPickerOpen((o) => !o)}>
               {pickerOpen ? 'close' : 'change event'}
             </button>
