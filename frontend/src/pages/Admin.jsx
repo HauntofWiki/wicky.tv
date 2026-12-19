@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   approveAccessRequest, createInvite, deleteUser,
-  dismissAccessRequest, getWeddingMessages, hideWeddingMessage,
+  dismissAccessRequest, getMemorialMessages, getWeddingMessages,
+  hideMemorialMessage, hideWeddingMessage,
   listAccessRequests, listAdminUsers, listInvites,
 } from '../api'
 import NavHeader from '../components/NavHeader'
 
-const TABS = ['invites', 'members', 'requests', 'wedding']
+const TABS = ['invites', 'members', 'requests', 'wedding', 'memorial']
 
 export default function Admin() {
   const navigate = useNavigate()
@@ -34,11 +35,17 @@ export default function Admin() {
   const [weddingLoading, setWeddingLoading] = useState(true)
   const [confirmHide, setConfirmHide] = useState(null)
 
+  // memorial
+  const [memorialMessages, setMemorialMessages] = useState([])
+  const [memorialLoading, setMemorialLoading] = useState(true)
+  const [confirmHideMemorial, setConfirmHideMemorial] = useState(null)
+
   useEffect(() => {
     listInvites().then(setInvites).catch(e => setError(e.message)).finally(() => setInvitesLoading(false))
     listAdminUsers().then(setMembers).catch(() => {}).finally(() => setMembersLoading(false))
     listAccessRequests().then(setRequests).catch(() => {}).finally(() => setRequestsLoading(false))
     getWeddingMessages().then(setWeddingMessages).catch(() => {}).finally(() => setWeddingLoading(false))
+    getMemorialMessages().then(setMemorialMessages).catch(() => {}).finally(() => setMemorialLoading(false))
   }, [])
 
   async function handleGenerate() {
@@ -82,6 +89,14 @@ export default function Admin() {
       setWeddingMessages(prev => prev.filter(m => m.id !== id))
     } catch (e) { setError(e.message) }
     setConfirmHide(null)
+  }
+
+  async function handleHideMemorialMessage(id) {
+    try {
+      await hideMemorialMessage(id)
+      setMemorialMessages(prev => prev.filter(m => m.id !== id))
+    } catch (e) { setError(e.message) }
+    setConfirmHideMemorial(null)
   }
 
   return (
@@ -256,6 +271,53 @@ export default function Admin() {
                             </>
                           ) : (
                             <span style={styles.danger} onClick={() => setConfirmHide(m.id)}>hide</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+          </div>
+        )}
+
+        {tab === 'memorial' && (
+          <div style={styles.section}>
+            {memorialLoading ? <p style={styles.muted}>loading...</p>
+              : memorialMessages.length === 0 ? <p style={styles.muted}>no memorial messages.</p>
+              : (
+                <table style={styles.table}>
+                  <thead>
+                    <tr>
+                      <th style={styles.th}>from</th>
+                      <th style={styles.th}>to</th>
+                      <th style={styles.th}>message</th>
+                      <th style={styles.th}>media</th>
+                      <th style={styles.th}>date</th>
+                      <th style={styles.th}></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {memorialMessages.map(m => (
+                      <tr key={m.id} style={styles.row}>
+                        <td style={styles.td}>{m.from_name}</td>
+                        <td style={styles.td}>{m.to_name || '—'}</td>
+                        <td style={{ ...styles.td, color: 'var(--text-muted)', fontSize: '13px' }}>{m.message}</td>
+                        <td style={styles.td}>
+                          {m.media_url
+                            ? <a href={m.media_url} target="_blank" rel="noreferrer" style={styles.code}>{m.media_type}</a>
+                            : '—'}
+                        </td>
+                        <td style={styles.td}>{new Date(m.created_at).toLocaleDateString()}</td>
+                        <td style={styles.td}>
+                          {confirmHideMemorial === m.id ? (
+                            <>
+                              <span style={styles.danger} onClick={() => handleHideMemorialMessage(m.id)}>confirm</span>
+                              {' · '}
+                              <span style={styles.action} onClick={() => setConfirmHideMemorial(null)}>cancel</span>
+                            </>
+                          ) : (
+                            <span style={styles.danger} onClick={() => setConfirmHideMemorial(m.id)}>hide</span>
                           )}
                         </td>
                       </tr>

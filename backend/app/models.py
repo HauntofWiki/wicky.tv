@@ -138,3 +138,16 @@ class WeddingMessage(Base):
     media_type = Column(String(10))  # 'image' or 'video'
     hidden = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class MemorialMessage(Base):
+    __tablename__ = "memorial_messages"
+
+    id = Column(Integer, primary_key=True)
+    message = Column(Text, nullable=False)
+    from_name = Column(String(100), nullable=False)
+    to_name = Column(String(100))
+    media_key = Column(String(500))
+    media_type = Column(String(10))  # 'image' or 'video'
+    hidden = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)

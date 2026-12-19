@@ -12,7 +12,7 @@ from app.auth import hash_password
 from app.database import Base, SessionLocal, engine
 from app.models import User
 import app.models_xmas  # noqa: F401 — registers Xmas tables with Base.metadata
-from app.routers import access, admin, auth, blocks, follows, notifications, posts, users, wedding, xmas
+from app.routers import access, admin, auth, blocks, follows, memorial, notifications, posts, users, wedding, xmas
 
 limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(title="wicky.tv API")
@@ -41,6 +41,7 @@ app.include_router(blocks.router)
 app.include_router(notifications.router)
 app.include_router(access.router)
 app.include_router(wedding.router)
+app.include_router(memorial.router)
 app.include_router(xmas.router, prefix="/api")
 
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/uploads")
@@ -92,6 +93,18 @@ def _migrate():
         ))
         db.execute(text("""
             CREATE TABLE IF NOT EXISTS wedding_messages (
+                id SERIAL PRIMARY KEY,
+                message TEXT NOT NULL,
+                from_name VARCHAR(100) NOT NULL,
+                to_name VARCHAR(100),
+                media_key VARCHAR(500),
+                media_type VARCHAR(10),
+                hidden BOOLEAN NOT NULL DEFAULT FALSE,
+                created_at TIMESTAMP DEFAULT NOW()
+            )
+        """))
+        db.execute(text("""
+            CREATE TABLE IF NOT EXISTS memorial_messages (
                 id SERIAL PRIMARY KEY,
                 message TEXT NOT NULL,
                 from_name VARCHAR(100) NOT NULL,

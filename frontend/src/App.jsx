@@ -19,6 +19,10 @@ import PublicFeed from './pages/PublicFeed'
 import Notifications from './pages/Notifications'
 import WeddingForm from './pages/WeddingForm'
 import WeddingDisplay from './pages/WeddingDisplay'
+import MemorialForm from './pages/MemorialForm'
+import MemorialDisplay from './pages/MemorialDisplay'
+import MemorialHome from './pages/MemorialHome'
+import MemorialPrintQR from './pages/MemorialPrintQR'
 import XmasGiftEntry from './pages/XmasGiftEntry'
 import XmasAdmin from './pages/XmasAdmin'
 import XmasHost from './pages/XmasHost'
@@ -97,6 +101,10 @@ export default function App() {
               <Route path="/" element={<XmasJoin />} />
             </>
           )}
+          <Route path="/memorial" element={<MemorialForm />} />
+          <Route path="/memorial/display" element={<MemorialDisplay />} />
+          <Route path="/memorial/home" element={<MemorialHome />} />
+          <Route path="/memorial/qr" element={<MemorialPrintQR />} />
           <Route path="/:username" element={<Profile />} />
           <Route path="/" element={<RootRoute />} />
         </Routes>

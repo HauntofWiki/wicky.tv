@@ -153,6 +153,24 @@ export const submitWeddingMessage = (formData) =>
 export const hideWeddingMessage = (id) =>
   request(`/wedding/messages/${id}`, { method: 'DELETE' })
 
+export const getMemorialMessages = () => request('/memorial/messages')
+
+export const submitMemorialMessage = (formData) =>
+  fetch(`${BASE}/memorial/messages`, {
+    method: 'POST',
+    credentials: 'include',
+    body: formData,
+  }).then(async (res) => {
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: 'Submit failed' }))
+      throw new Error(err.detail || 'Submit failed')
+    }
+    return res.json()
+  })
+
+export const hideMemorialMessage = (id) =>
+  request(`/memorial/messages/${id}`, { method: 'DELETE' })
+
 export const getNotifications = (limit = 20, offset = 0) => request(`/notifications?limit=${limit}&offset=${offset}`)
 
 export const markNotificationsRead = () => request('/notifications/read', { method: 'POST' })
