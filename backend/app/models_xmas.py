@@ -108,7 +108,7 @@ class XmasLotteryTicket(Base):
     ticket_number = Column(Integer, nullable=False)
     round_number = Column(Integer, nullable=True)
     is_awarded = Column(Boolean, default=False, nullable=False)
-    awarded_to_participant_id = Column(Integer, ForeignKey("xmas_participants.id"), nullable=True)
+    awarded_to_participant_id = Column(Integer, ForeignKey("xmas_participants.id", ondelete="SET NULL"), nullable=True)
     awarded_at = Column(DateTime, nullable=True)
 
     event = relationship("XmasEvent", back_populates="lottery_tickets")
@@ -121,7 +121,7 @@ class XmasReaction(Base):
 
     id = Column(Integer, primary_key=True)
     event_id = Column(Integer, ForeignKey("xmas_events.id"), nullable=False)
-    participant_id = Column(Integer, ForeignKey("xmas_participants.id"), nullable=False)
+    participant_id = Column(Integer, ForeignKey("xmas_participants.id", ondelete="SET NULL"), nullable=True)
     emoji = Column(String(16), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
