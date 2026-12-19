@@ -327,6 +327,14 @@ def list_draws(
     )
 
 
+@router.get("/events/by-room/{room_code}")
+def get_event_by_room_code(room_code: str, db: Session = Depends(get_db)):
+    event = db.query(XmasEvent).filter(XmasEvent.room_code == room_code.upper()).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Room not found")
+    return XmasEventOut.model_validate(event)
+
+
 @router.get("/events/{event_id}/host")
 def host_state(event_id: int, db: Session = Depends(get_db)):
     """Public read-only host display state for the TV / party display."""

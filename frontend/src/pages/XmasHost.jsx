@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { drawXmasGift } from '../api'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { drawXmasGift, getXmasEventByRoomCode } from '../api'
 
 const BASE = '/api'
 const ROLL_DURATION_MS = 2500
@@ -10,6 +10,11 @@ async function fetchHostState(eventId) {
   const res = await fetch(`${BASE}/xmas/events/${eventId}/host`, { credentials: 'include' })
   if (!res.ok) throw new Error('Failed to load host state')
   return res.json()
+}
+
+async function fetchHostStateByRoom(roomCode) {
+  const event = await getXmasEventByRoomCode(roomCode)
+  return fetchHostState(event.id)
 }
 
 function playDefaultRevealSound() {
@@ -54,6 +59,8 @@ function playCustomSound(url) {
 
 export default function XmasHost() {
   const { id } = useParams()
+  const [searchParams] = useSearchParams()
+  const roomCode = searchParams.get('room')
   const [event, setEvent] = useState(null)
   const [gifts, setGifts] = useState([])
   const [draws, setDraws] = useState([])
@@ -70,14 +77,16 @@ export default function XmasHost() {
 
   async function load() {
     const eventId = id ? Number(id) : null
-    if (!eventId) {
-      setError('Event ID required in URL.')
+    if (!eventId && !roomCode) {
+      setError('Event ID or room code required.')
       setLoading(false)
       return
     }
-    eventIdRef.current = eventId
     try {
-      const state = await fetchHostState(eventId)
+      const state = eventId
+        ? await fetchHostState(eventId)
+        : await fetchHostStateByRoom(roomCode)
+      eventIdRef.current = state.event.id
       setEvent(state.event)
       setGifts(state.gifts)
       setDraws(state.draws)
@@ -95,7 +104,7 @@ export default function XmasHost() {
       if (eventIdRef.current && !rolling) load()
     }, 5000)
     return () => clearInterval(interval)
-  }, [id])
+  }, [id, roomCode])
 
   async function handleRoll() {
     if (rolling || !eventIdRef.current) return

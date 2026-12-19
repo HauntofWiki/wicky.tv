@@ -163,6 +163,8 @@ export const listXmasEvents = () => request('/xmas/events')
 
 export const getXmasEvent = (id) => request(`/xmas/events/${id}`)
 
+export const getXmasEventByRoomCode = (code) => request(`/xmas/events/by-room/${encodeURIComponent(code)}`)
+
 export const createXmasEvent = (holiday, year) =>
   request('/xmas/events', {
     method: 'POST',
