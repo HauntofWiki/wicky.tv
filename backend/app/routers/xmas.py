@@ -165,7 +165,7 @@ def update_event(
     if data.status is not None:
         event.status = data.status
     if data.room_code is not None:
-        event.room_code = data.room_code
+        event.room_code = data.room_code.strip().upper()
     if data.sound_url is not None:
         event.sound_url = data.sound_url
     if data.lottery_total is not None:
@@ -287,6 +287,23 @@ def list_participants(
         .all()
     )
     return [_participant_out(p) for p in participants]
+
+
+@router.get("/events/{event_id}/participants/me", response_model=XmasParticipantOut)
+def get_current_participant(
+    event_id: int,
+    request: Request,
+    user: User = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    participant = _current_participant(event_id, user, _guest_id(request), db)
+    if not participant:
+        raise HTTPException(status_code=404, detail="Not a participant in this event")
+    return _participant_out(participant)
 
 
 
