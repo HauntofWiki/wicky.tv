@@ -24,6 +24,7 @@ from app.schemas_xmas import (
     XmasGiftUpdate,
     XmasParticipantCreate,
     XmasParticipantOut,
+    XmasParticipantProfile,
     XmasDrawOut,
     XmasReactionCreate,
     XmasReactionOut,
@@ -57,11 +58,11 @@ def _set_guest_cookie(response: Response, guest_id: str):
 def _participant_out(participant: XmasParticipant) -> XmasParticipantOut:
     profile = None
     if participant.user:
-        profile = {
-            "username": participant.user.username,
-            "display_name": participant.user.display_name,
-            "title": participant.user.title,
-        }
+        profile = XmasParticipantProfile(
+            username=participant.user.username,
+            display_name=participant.user.display_name,
+            title=participant.user.title,
+        )
     return XmasParticipantOut.model_validate(
         participant, from_attributes=True
     ).model_copy(update={"profile": profile})
