@@ -78,7 +78,7 @@ def get_current_event(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Return the current event: running first, then open, then the latest."""
+    """Return the current event: running first, then open, then the latest closed."""
     event = (
         db.query(XmasEvent)
         .filter(XmasEvent.status == "running")
@@ -88,12 +88,17 @@ def get_current_event(
     if not event:
         event = (
             db.query(XmasEvent)
-            .filter(XmasEvent.status.in_(["open", "draft"]))
+            .filter(XmasEvent.status == "open")
             .order_by(XmasEvent.created_at.desc())
             .first()
         )
     if not event:
-        event = db.query(XmasEvent).order_by(XmasEvent.created_at.desc()).first()
+        event = (
+            db.query(XmasEvent)
+            .filter(XmasEvent.status == "closed")
+            .order_by(XmasEvent.created_at.desc())
+            .first()
+        )
     if not event:
         raise HTTPException(status_code=404, detail="No events found")
     return event
@@ -378,8 +383,6 @@ def host_state(event_id: int, db: Session = Depends(get_db)):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
-    if event.status not in {"open", "running", "closed"}:
-        raise HTTPException(status_code=403, detail="Event not yet open")
 
     gifts = (
         db.query(XmasGift)
