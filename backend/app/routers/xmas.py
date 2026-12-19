@@ -13,6 +13,7 @@ from app.models_xmas import (
     XmasGift,
     XmasLotteryTicket,
     XmasParticipant,
+    XmasReaction,
 )
 from app.schemas_xmas import (
     XmasEventCreate,
@@ -24,6 +25,8 @@ from app.schemas_xmas import (
     XmasParticipantCreate,
     XmasParticipantOut,
     XmasDrawOut,
+    XmasReactionCreate,
+    XmasReactionOut,
 )
 from app.services.xmas import pick_next_gift, record_draw, seed_lottery_tickets
 from app.storage import media_url, upload_file
@@ -185,6 +188,7 @@ def reset_event(
 
     db.query(XmasDraw).filter(XmasDraw.event_id == event_id).delete()
     db.query(XmasLotteryTicket).filter(XmasLotteryTicket.event_id == event_id).delete()
+    db.query(XmasReaction).filter(XmasReaction.event_id == event_id).delete()
     db.query(XmasGift).filter(XmasGift.event_id == event_id).update(
         {
             "is_opened": False,
@@ -462,6 +466,79 @@ def list_draws(
     )
 
 
+# ---------------------------------------------------------------------------
+# Lobby reactions / emoji spam
+# ---------------------------------------------------------------------------
+
+
+def _current_participant(
+    event_id: int,
+    user: Optional[User],
+    guest_session: Optional[str],
+    db: Session,
+) -> Optional[XmasParticipant]:
+    if user:
+        return _get_participant(event_id, user.id, db)
+    return _get_guest_participant(event_id, guest_session, db)
+
+
+@router.post("/events/{event_id}/reactions", response_model=XmasReactionOut)
+def create_reaction(
+    event_id: int,
+    data: XmasReactionCreate,
+    request: Request,
+    user: User = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    participant = _current_participant(event_id, user, _guest_id(request), db)
+    if not participant:
+        raise HTTPException(status_code=403, detail="Join this event to react")
+
+    reaction = XmasReaction(
+        event_id=event_id,
+        participant_id=participant.id,
+        emoji=data.emoji[:16],
+    )
+    db.add(reaction)
+    db.commit()
+    db.refresh(reaction)
+    return XmasReactionOut.model_validate(reaction, from_attributes=True).model_copy(
+        update={"participant": _participant_out(reaction.participant)}
+    )
+
+
+@router.get("/events/{event_id}/reactions", response_model=List[XmasReactionOut])
+def list_reactions(
+    event_id: int,
+    request: Request,
+    user: User = Depends(get_optional_current_user),
+    limit: int = 50,
+    db: Session = Depends(get_db),
+):
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    _require_participant_or_admin(event, user, _guest_id(request), db)
+
+    reactions = (
+        db.query(XmasReaction)
+        .filter(XmasReaction.event_id == event_id)
+        .order_by(XmasReaction.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        XmasReactionOut.model_validate(r, from_attributes=True).model_copy(
+            update={"participant": _participant_out(r.participant)}
+        )
+        for r in reversed(reactions)
+    ]
+
+
 @router.get("/events/by-room/{room_code}")
 def get_event_by_room_code(room_code: str, db: Session = Depends(get_db)):
     event = db.query(XmasEvent).filter(XmasEvent.room_code == room_code.upper()).first()
@@ -494,6 +571,13 @@ def host_state(event_id: int, db: Session = Depends(get_db)):
         .filter(XmasParticipant.event_id == event_id)
         .all()
     )
+    reactions = (
+        db.query(XmasReaction)
+        .filter(XmasReaction.event_id == event_id)
+        .order_by(XmasReaction.created_at.desc())
+        .limit(30)
+        .all()
+    )
 
     total_tickets = event.lottery_total or 0
     awarded_tickets = (
@@ -522,6 +606,12 @@ def host_state(event_id: int, db: Session = Depends(get_db)):
         ],
         "draws": [XmasDrawOut.model_validate(d) for d in draws],
         "participants": [_participant_out(p) for p in participants],
+        "reactions": [
+            XmasReactionOut.model_validate(r, from_attributes=True).model_copy(
+                update={"participant": _participant_out(r.participant)}
+            )
+            for r in reversed(reactions)
+        ],
         "lottery": {
             "total": total_tickets,
             "awarded": awarded_tickets,

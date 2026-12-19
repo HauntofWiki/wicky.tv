@@ -99,6 +99,7 @@ export default function XmasHost() {
   const [gifts, setGifts] = useState([])
   const [draws, setDraws] = useState([])
   const [participants, setParticipants] = useState([])
+  const [reactions, setReactions] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -147,6 +148,7 @@ export default function XmasHost() {
       setGifts(state.gifts)
       setDraws(state.draws)
       setParticipants(state.participants)
+      setReactions(state.reactions || [])
       setLottery(state.lottery || null)
 
       if (state.draws && state.draws.length > 0 && state.gifts) {
@@ -421,6 +423,16 @@ export default function XmasHost() {
         {!rolling && event.status === 'closed' && (
           <div style={styles.closedMsg}>EVENT CLOSED</div>
         )}
+
+        {reactions.length > 0 && (
+          <div style={styles.reactionTicker}>
+            {reactions.slice(-12).map((r, i) => (
+              <span key={`${r.id}-${i}`} style={styles.tickerEmoji} title={r.participant?.nickname || ''}>
+                {r.emoji}
+              </span>
+            ))}
+          </div>
+        )}
       </main>
 
       <footer style={styles.footer}>
@@ -659,6 +671,18 @@ const styles = {
     fontSize: '11px',
     opacity: 0.8,
     fontWeight: 'normal',
+  },
+  reactionTicker: {
+    display: 'flex',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: '12px',
+    padding: '16px 24px',
+    fontSize: '36px',
+    minHeight: '64px',
+  },
+  tickerEmoji: {
+    animation: 'pop 0.4s ease-out',
   },
   center: {
     display: 'flex',
