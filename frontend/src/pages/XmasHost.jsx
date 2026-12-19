@@ -7,6 +7,7 @@ import {
   listXmasEvents,
   updateXmasEvent,
 } from '../api'
+import XmasGuide from '../components/XmasGuide'
 
 const BASE = '/api'
 const ROLL_DURATION_MS = 2500
@@ -351,6 +352,7 @@ export default function XmasHost() {
           >
             dad roll {dadRoll ? 'on' : 'off'}
           </button>
+          <XmasGuide />
           <div style={styles.meta}>
           {event.room_code && <span>room: {event.room_code}</span>}
           <span>remaining: {remaining}</span>

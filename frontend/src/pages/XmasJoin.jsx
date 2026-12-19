@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../App'
 import { getMe } from '../api'
 import { getXmasEventByRoomCode, joinXmasEvent } from '../api'
+import XmasGuide from '../components/XmasGuide'
 
 export default function XmasJoin() {
   const navigate = useNavigate()
@@ -67,6 +68,9 @@ export default function XmasJoin() {
 
   return (
     <div style={styles.screen}>
+      <div style={styles.guide}>
+        <XmasGuide />
+      </div>
       <div style={styles.box}>
         <h1 style={styles.title}>join the party</h1>
         {error && <p className="error" style={styles.error}>{error}</p>}
@@ -133,6 +137,12 @@ const styles = {
     justifyContent: 'center',
     padding: '24px',
     background: 'var(--bg)',
+    position: 'relative',
+  },
+  guide: {
+    position: 'absolute',
+    top: '16px',
+    right: '16px',
   },
   box: {
     width: '100%',
