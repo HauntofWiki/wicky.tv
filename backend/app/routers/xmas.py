@@ -137,7 +137,7 @@ def get_current_event(
 def get_event(
     event_id: int,
     request: Request,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
@@ -267,7 +267,7 @@ def join_event(
 def list_participants(
     event_id: int,
     request: Request,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
@@ -317,7 +317,7 @@ async def upload_image(
 def list_gifts(
     event_id: int,
     request: Request,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
@@ -446,7 +446,7 @@ def draw_gift(
 def list_draws(
     event_id: int,
     request: Request,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
