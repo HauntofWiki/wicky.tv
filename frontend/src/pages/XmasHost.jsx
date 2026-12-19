@@ -7,6 +7,7 @@ import {
   listXmasEvents,
   updateXmasEvent,
 } from '../api'
+import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
 
 const BASE = '/api'
@@ -318,8 +319,10 @@ export default function XmasHost() {
   const remaining = gifts.filter((g) => !g.is_opened).length
 
   return (
-    <div style={styles.screen}>
-      <header style={styles.header}>
+    <>
+      <NavHeader />
+      <div style={styles.screen}>
+        <header style={styles.header}>
         <h1 style={styles.title}>
           {event.holiday} {event.year}
         </h1>
@@ -464,6 +467,7 @@ export default function XmasHost() {
       </footer>
       <div style={styles.scanlines} aria-hidden="true" />
     </div>
+    </>
   )
 }
 
