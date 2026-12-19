@@ -122,6 +122,7 @@ export default function XmasDadMode() {
   const [searchParams] = useSearchParams()
   const text = searchParams.get('text') || 'DAD MODE'
   const returnTo = searchParams.get('return') || '/xmas/admin'
+  const auto = searchParams.get('auto') === '1'
 
   const frames = useMemo(() => generateFrames(text), [text])
   const [started, setStarted] = useState(false)
@@ -131,6 +132,12 @@ export default function XmasDadMode() {
   const wrapperRef = useRef(null)
   const preRef = useRef(null)
   const [scale, setScale] = useState(1)
+
+  useEffect(() => {
+    if (!auto) return
+    const id = setTimeout(() => setStarted(true), 0)
+    return () => clearTimeout(id)
+  }, [auto])
 
   useEffect(() => {
     function fit() {
@@ -170,6 +177,13 @@ export default function XmasDadMode() {
     }, 120)
     return () => clearInterval(id)
   }, [started])
+
+  useEffect(() => {
+    if (!auto || !started) return
+    const totalMs = (ANIMATION_FRAMES + HOLD_FRAMES) * FRAME_MS
+    const id = setTimeout(() => navigate(returnTo), totalMs + 800)
+    return () => clearTimeout(id)
+  }, [auto, started, navigate, returnTo])
 
   useEffect(() => {
     function onKey(e) {

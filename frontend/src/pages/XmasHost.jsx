@@ -108,6 +108,13 @@ export default function XmasHost() {
   const [showTicket, setShowTicket] = useState(false)
   const [events, setEvents] = useState([])
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [autoDad, setAutoDad] = useState(() => {
+    try {
+      return localStorage.getItem('xmasAutoDad') === 'true'
+    } catch {
+      return false
+    }
+  })
 
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
@@ -146,6 +153,23 @@ export default function XmasHost() {
     }, 5000)
     return () => clearInterval(interval)
   }, [id, roomCode])
+
+  function toggleAutoDad() {
+    const next = !autoDad
+    setAutoDad(next)
+    try {
+      localStorage.setItem('xmasAutoDad', String(next))
+    } catch {
+      // ignore
+    }
+  }
+
+  function goToDadMode(text, auto = false) {
+    const returnPath = id
+      ? `/xmas/display/${id}`
+      : `/display?room=${encodeURIComponent(roomCode || '')}`
+    navigate(`/xmas/dadmode?text=${encodeURIComponent(text)}&return=${encodeURIComponent(returnPath)}${auto ? '&auto=1' : ''}`)
+  }
 
   async function handleStartParty() {
     if (!eventIdRef.current) return
@@ -208,6 +232,11 @@ export default function XmasHost() {
           playDefaultRevealSound()
         }
       }
+
+      if (autoDad) {
+        const delay = wonTicket ? 6000 : 1500
+        setTimeout(() => goToDadMode(drawnGift.to_display_name, true), delay)
+      }
     }, ROLL_DURATION_MS)
   }
 
@@ -268,11 +297,17 @@ export default function XmasHost() {
               const latest = draws.length > 0 ? draws[draws.length - 1] : null
               const gift = latest ? gifts.find((g) => g.id === latest.gift_id) : null
               const text = gift?.to_display_name || displayText || 'DOBIE'
-              const returnPath = id ? `/xmas/display/${id}` : `/display?room=${encodeURIComponent(roomCode || '')}`
-              navigate(`/xmas/dadmode?text=${encodeURIComponent(text)}&return=${encodeURIComponent(returnPath)}`)
+              goToDadMode(text)
             }}
           >
             Dad Mode
+          </button>
+          <button
+            style={{ ...styles.dadBtn, ...(autoDad ? styles.dadBtnActive : {}) }}
+            onClick={toggleAutoDad}
+            title="Automatically show Dad Mode after each roll"
+          >
+            auto dad {autoDad ? 'on' : 'off'}
           </button>
           <div style={styles.meta}>
           {event.room_code && <span>room: {event.room_code}</span>}
@@ -421,6 +456,10 @@ const styles = {
     textTransform: 'uppercase',
     letterSpacing: '1px',
     cursor: 'pointer',
+  },
+  dadBtnActive: {
+    background: 'rgba(255, 176, 0, 0.3)',
+    color: '#fff',
   },
   pickerBar: {
     display: 'flex',
