@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import NavHeader from '../components/NavHeader'
+import XmasGuide from '../components/XmasGuide'
 import {
   createXmasEvent,
   drawXmasGift,
@@ -179,7 +180,10 @@ export default function XmasAdmin() {
     <div style={styles.page}>
       <NavHeader />
       <div className="page-body" style={styles.body}>
-        <h1 style={styles.title}>xmas admin</h1>
+        <div style={styles.headerRow}>
+          <h1 style={styles.title}>xmas admin</h1>
+          <XmasGuide />
+        </div>
 
         {error && <p className="error" style={styles.error}>{error}</p>}
 
@@ -428,6 +432,13 @@ const styles = {
     fontSize: '24px',
     marginBottom: '20px',
     color: 'var(--accent)',
+  },
+  headerRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    marginBottom: '20px',
   },
   sectionTitle: {
     fontSize: '16px',

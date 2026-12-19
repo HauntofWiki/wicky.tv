@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../App'
 import NavHeader from '../components/NavHeader'
+import XmasGuide from '../components/XmasGuide'
 import {
   createXmasGift,
   deleteXmasGift,
@@ -190,7 +191,10 @@ export default function XmasGiftEntry() {
     <div style={styles.page}>
       <NavHeader />
       <div className="page-body" style={styles.body}>
-        <h1 style={styles.title}>{event.holiday} {event.year}</h1>
+        <div style={styles.headerRow}>
+          <h1 style={styles.title}>{event.holiday} {event.year}</h1>
+          <XmasGuide />
+        </div>
         <p style={styles.muted}>participating as <strong>{me.nickname}</strong></p>
 
         {error && <p className="error" style={styles.error}>{error}</p>}
@@ -345,6 +349,13 @@ const styles = {
     fontSize: '24px',
     marginBottom: '12px',
     color: 'var(--accent)',
+  },
+  headerRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    marginBottom: '12px',
   },
   sectionTitle: {
     fontSize: '16px',
