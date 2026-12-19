@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
-import { drawXmasGift, getXmasEventByRoomCode } from '../api'
+import { drawXmasGift, getCurrentXmasEvent, getXmasEventByRoomCode } from '../api'
 
 const BASE = '/api'
 const ROLL_DURATION_MS = 2500
@@ -78,14 +78,14 @@ export default function XmasHost() {
 
   async function load() {
     const eventId = id ? Number(id) : null
-    if (!eventId && !roomCode) {
-      setError('Event ID or room code required.')
-      setLoading(false)
-      return
-    }
     try {
-      const state = eventId
-        ? await fetchHostState(eventId)
+      let targetEventId = eventId
+      if (!targetEventId && !roomCode) {
+        const ev = await getCurrentXmasEvent()
+        targetEventId = ev.id
+      }
+      const state = targetEventId
+        ? await fetchHostState(targetEventId)
         : await fetchHostStateByRoom(roomCode)
       eventIdRef.current = state.event.id
       setEvent(state.event)
