@@ -17,6 +17,32 @@ async function fetchHostStateByRoom(roomCode) {
   return fetchHostState(event.id)
 }
 
+function playTicketSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    const now = ctx.currentTime
+    const notes = [880, 1108.73, 1318.51, 1760]
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'square'
+      osc.frequency.value = freq
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      const t = now + i * 0.08
+      osc.start(t)
+      gain.gain.setValueAtTime(0, t)
+      gain.gain.linearRampToValueAtTime(0.12, t + 0.03)
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5)
+      osc.stop(t + 0.5)
+    })
+  } catch {
+    // ignore
+  }
+}
+
 function playDefaultRevealSound() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext
