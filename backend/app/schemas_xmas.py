@@ -107,7 +107,7 @@ class XmasReactionOut(BaseModel):
 
     id: int
     event_id: int
-    participant_id: int
+    participant_id: Optional[int] = None
     emoji: str
     created_at: datetime
     participant: Optional[XmasParticipantOut] = None
