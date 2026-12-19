@@ -139,13 +139,24 @@ export default function XmasHost() {
         `${drawnGift.is_secret_santa ? 'Secret Santa gift' : `From: ${drawnGift.from_display_name}`}` +
           (drawnGift.description ? ` — ${drawnGift.description}` : '')
       )
+
+      const wonTicket = Boolean(drawnGift.lottery_ticket_id)
+      if (wonTicket) {
+        setShowTicket(true)
+        playTicketSound()
+        if (ticketTimeoutRef.current) clearTimeout(ticketTimeoutRef.current)
+        ticketTimeoutRef.current = setTimeout(() => setShowTicket(false), 6000)
+      }
+
       setRolling(false)
       load()
 
-      if (event?.sound_url) {
-        playCustomSound(event.sound_url)
-      } else {
-        playDefaultRevealSound()
+      if (!wonTicket) {
+        if (event?.sound_url) {
+          playCustomSound(event.sound_url)
+        } else {
+          playDefaultRevealSound()
+        }
       }
     }, ROLL_DURATION_MS)
   }
@@ -212,14 +223,24 @@ export default function XmasHost() {
           {event.room_code && <span>room: {event.room_code}</span>}
           <span>remaining: {remaining}</span>
           <span>opened: {draws.length}</span>
+          {lottery && lottery.total > 0 && (
+            <span>🎫 {lottery.awarded}/{lottery.total}</span>
+          )}
         </div>
         </div>
       </header>
 
       <main style={styles.main}>
         <div style={styles.stage}>
-          <div style={styles.displayText}>{displayText}</div>
-          {displaySub && <div style={styles.displaySub}>{displaySub}</div>}
+          {showTicket && (
+            <div style={styles.ticketBanner}>
+              <div style={styles.ticketEmoji}>🎫</div>
+              <div style={styles.ticketText}>LOTTERY WINNER!</div>
+              <div style={styles.ticketSub}>{displayText}</div>
+            </div>
+          )}
+          {!showTicket && <div style={styles.displayText}>{displayText}</div>}
+          {!showTicket && displaySub && <div style={styles.displaySub}>{displaySub}</div>}
         </div>
 
         {!rolling && event.status !== 'closed' && (
@@ -340,6 +361,29 @@ const styles = {
     fontSize: 'clamp(18px, 3vw, 32px)',
     color: 'rgba(255,255,255,0.75)',
     minHeight: '1.3em',
+  },
+  ticketBanner: {
+    background: 'linear-gradient(135deg, #ffd700 0%, #ffaa00 100%)',
+    color: '#1a0f00',
+    padding: 'clamp(24px, 5vw, 48px) clamp(32px, 8vw, 80px)',
+    borderRadius: '16px',
+    textAlign: 'center',
+    boxShadow: '0 0 60px rgba(255, 215, 0, 0.5)',
+  },
+  ticketEmoji: {
+    fontSize: 'clamp(48px, 10vw, 96px)',
+    lineHeight: 1,
+    marginBottom: '12px',
+  },
+  ticketText: {
+    fontSize: 'clamp(24px, 5vw, 48px)',
+    fontWeight: 800,
+    letterSpacing: '2px',
+  },
+  ticketSub: {
+    marginTop: '12px',
+    fontSize: 'clamp(18px, 3vw, 32px)',
+    fontWeight: 600,
   },
   rollBtn: {
     fontSize: '20px',

@@ -12,6 +12,7 @@ class XmasEventUpdate(BaseModel):
     status: Optional[str] = None
     room_code: Optional[str] = None
     sound_url: Optional[str] = None
+    lottery_total: Optional[int] = None
 
 
 class XmasEventOut(BaseModel):
@@ -23,6 +24,7 @@ class XmasEventOut(BaseModel):
     status: str
     room_code: Optional[str]
     sound_url: Optional[str]
+    lottery_total: int
     created_by_user_id: int
     created_at: datetime
     updated_at: datetime
@@ -83,4 +85,5 @@ class XmasDrawOut(BaseModel):
     event_id: int
     round_number: int
     gift_id: int
+    lottery_ticket_id: Optional[int]
     created_at: datetime

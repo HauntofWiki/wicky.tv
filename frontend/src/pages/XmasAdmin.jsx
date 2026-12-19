@@ -31,6 +31,7 @@ export default function XmasAdmin() {
   const [newYear, setNewYear] = useState(new Date().getFullYear())
   const [roomCode, setRoomCode] = useState('')
   const [soundUploading, setSoundUploading] = useState(false)
+  const [lotteryTotal, setLotteryTotal] = useState(0)
 
   async function loadEvents() {
     try {
@@ -62,6 +63,7 @@ export default function XmasAdmin() {
       setGifts(gs)
       setDraws(ds)
       setRoomCode(ev.room_code || '')
+      setLotteryTotal(ev.lottery_total || 0)
     } catch (err) {
       setError(err.message)
     }
@@ -112,6 +114,16 @@ export default function XmasAdmin() {
       setError(err.message)
     } finally {
       setSoundUploading(false)
+    }
+  }
+
+  async function handleLotteryTotalSave() {
+    if (!event) return
+    try {
+      await updateXmasEvent(event.id, { lottery_total: Number(lotteryTotal) })
+      await loadEventDetail(event.id)
+    } catch (err) {
+      setError(err.message)
     }
   }
 
@@ -267,6 +279,29 @@ export default function XmasAdmin() {
                 save code
               </button>
             </div>
+
+            <div style={styles.row}>
+              <div style={styles.field}>
+                <label>lottery tickets (max {remainingCount})</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={remainingCount}
+                  value={lotteryTotal}
+                  onChange={(e) => setLotteryTotal(e.target.value)}
+                />
+              </div>
+              <button type="button" onClick={handleLotteryTotalSave}>
+                seed tickets
+              </button>
+            </div>
+
+            {event.lottery_total > 0 && (
+              <div style={styles.lotteryStatus}>
+                lottery: {draws.filter((d) => d.lottery_ticket_id).length} awarded /{' '}
+                {event.lottery_total} total
+              </div>
+            )}
 
             <div style={styles.row}>
               <div style={styles.field}>
@@ -491,6 +526,15 @@ const styles = {
   drawResult: {
     marginTop: '16px',
     fontSize: '16px',
+  },
+  lotteryStatus: {
+    marginTop: '12px',
+    padding: '10px 14px',
+    background: 'rgba(255, 176, 0, 0.08)',
+    border: '1px solid rgba(255, 176, 0, 0.3)',
+    borderRadius: '6px',
+    color: '#ffb000',
+    fontSize: '14px',
   },
   plainList: {
     listStyle: 'none',

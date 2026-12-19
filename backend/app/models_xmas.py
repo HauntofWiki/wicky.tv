@@ -18,6 +18,7 @@ class XmasEvent(Base):
     created_by_user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     room_code = Column(String(16), unique=True, index=True, nullable=True)
     sound_url = Column(String(512), nullable=True)
+    lottery_total = Column(Integer, default=0, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

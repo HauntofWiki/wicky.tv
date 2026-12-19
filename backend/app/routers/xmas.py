@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user, require_admin
 from app.database import get_db
 from app.models import User
-from app.models_xmas import XmasDraw, XmasEvent, XmasGift, XmasParticipant
+from app.models_xmas import (
+    XmasDraw,
+    XmasEvent,
+    XmasGift,
+    XmasLotteryTicket,
+    XmasParticipant,
+)
 from app.schemas_xmas import (
     XmasEventCreate,
     XmasEventOut,
@@ -19,7 +25,7 @@ from app.schemas_xmas import (
     XmasParticipantOut,
     XmasDrawOut,
 )
-from app.services.xmas import pick_next_gift, record_draw
+from app.services.xmas import pick_next_gift, record_draw, seed_lottery_tickets
 from app.storage import media_url, upload_file
 
 router = APIRouter(prefix="/xmas", tags=["xmas"])
@@ -94,6 +100,11 @@ def update_event(
         event.status = data.status
     if data.room_code is not None:
         event.room_code = data.room_code
+    if data.sound_url is not None:
+        event.sound_url = data.sound_url
+    if data.lottery_total is not None:
+        event.lottery_total = max(0, data.lottery_total)
+        seed_lottery_tickets(db, event)
     db.commit()
     db.refresh(event)
     return event
@@ -362,11 +373,34 @@ def host_state(event_id: int, db: Session = Depends(get_db)):
         .all()
     )
 
+    total_tickets = event.lottery_total or 0
+    awarded_tickets = (
+        db.query(XmasLotteryTicket)
+        .filter(XmasLotteryTicket.event_id == event.id, XmasLotteryTicket.is_awarded == True)
+        .count()
+    )
+    last_ticket = (
+        db.query(XmasLotteryTicket)
+        .filter(XmasLotteryTicket.event_id == event.id, XmasLotteryTicket.is_awarded == True)
+        .order_by(XmasLotteryTicket.awarded_at.desc())
+        .first()
+    )
+    last_winner_name = None
+    if last_ticket and last_ticket.draw:
+        gift = last_ticket.draw.gift
+        last_winner_name = gift.to_display_name if gift else None
+
     return {
         "event": XmasEventOut.model_validate(event),
         "gifts": [XmasGiftOut.model_validate(g) for g in gifts],
         "draws": [XmasDrawOut.model_validate(d) for d in draws],
         "participants": [XmasParticipantOut.model_validate(p) for p in participants],
+        "lottery": {
+            "total": total_tickets,
+            "awarded": awarded_tickets,
+            "remaining": total_tickets - awarded_tickets,
+            "last_winner_name": last_winner_name,
+        },
     }
 
 
