@@ -117,9 +117,10 @@ export default function XmasHost() {
   })
   const [dadRoll, setDadRoll] = useState(() => {
     try {
-      return localStorage.getItem('xmasDadRoll') === 'true'
+      const stored = localStorage.getItem('xmasDadRoll')
+      return stored === null ? true : stored === 'true'
     } catch {
-      return false
+      return true
     }
   })
 
