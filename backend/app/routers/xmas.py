@@ -47,6 +47,7 @@ def _set_guest_cookie(response: Response, guest_id: str):
         samesite="lax",
         secure=True,
         max_age=30 * 24 * 3600,
+        domain=".wicky.tv",
     )
 
 
