@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../App'
 import { getMe } from '../api'
-import { getXmasEventByRoomCode, getMyXmasParticipant, joinXmasEvent, listXmasParticipants, listXmasReactions, createXmasReaction } from '../api'
+import { getXmasEvent, getXmasEventByRoomCode, getMyXmasParticipant, getMyAnyXmasParticipant, joinXmasEvent, listXmasParticipants, listXmasReactions, createXmasReaction } from '../api'
+import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
 
 export default function XmasJoin() {
@@ -25,16 +26,38 @@ export default function XmasJoin() {
     if (room) {
       setRoomCode(room.toUpperCase())
       handleLookup({ preventDefault: () => {} }, room.toUpperCase())
+      return
     }
+    restoreLobby()
   }, [searchParams])
+
+  async function restoreLobby() {
+    try {
+      setLoading(true)
+      const me = await getMyAnyXmasParticipant()
+      if (!me?.event_id) return
+      const [ev, parts, rxns] = await Promise.all([
+        getXmasEvent(me.event_id),
+        listXmasParticipants(me.event_id),
+        listXmasReactions(me.event_id),
+      ])
+      setEvent(ev)
+      setParticipants(parts)
+      setReactions(rxns)
+      setJoined(true)
+      startReactionPoll(me.event_id)
+    } catch {
+      // not joined anywhere
+    } finally {
+      setLoading(false)
+    }
+  }
 
   async function handleLookup(e, codeOverride) {
     e.preventDefault()
     setError('')
     setLoading(true)
     const code = codeOverride || roomCode
-    setError('')
-    setLoading(true)
     try {
       const ev = await getXmasEventByRoomCode(code)
       setEvent(ev)
@@ -127,7 +150,9 @@ export default function XmasJoin() {
 
   if (joined) {
     return (
-      <div style={styles.screen}>
+      <>
+        <NavHeader />
+        <div style={styles.screen}>
         <div style={styles.box}>
           <h1 style={styles.title}>you're in!</h1>
           <p style={styles.muted}>
@@ -180,11 +205,14 @@ export default function XmasJoin() {
           )}
         </div>
       </div>
+      </>
     )
   }
 
   return (
-    <div style={styles.screen}>
+    <>
+      <NavHeader />
+      <div style={styles.screen}>
       <div style={styles.guide}>
         <XmasGuide />
       </div>
@@ -243,6 +271,7 @@ export default function XmasJoin() {
         )}
       </div>
     </div>
+    </>
   )
 }
 

@@ -210,6 +210,8 @@ export const listXmasParticipants = (id) => request(`/xmas/events/${id}/particip
 
 export const getMyXmasParticipant = (id) => request(`/xmas/events/${id}/participants/me`)
 
+export const getMyAnyXmasParticipant = () => request(`/xmas/participants/me`)
+
 export const listXmasReactions = (id) => request(`/xmas/events/${id}/reactions`)
 
 export const createXmasReaction = (id, emoji) =>

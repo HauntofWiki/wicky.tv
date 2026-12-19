@@ -306,6 +306,35 @@ def get_current_participant(
     return _participant_out(participant)
 
 
+@router.get("/participants/me", response_model=XmasParticipantOut)
+def get_any_current_participant(
+    request: Request,
+    user: User = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the most recent participant for this session/user across any event."""
+    participant = None
+    if user:
+        participant = (
+            db.query(XmasParticipant)
+            .filter(XmasParticipant.user_id == user.id)
+            .order_by(XmasParticipant.joined_at.desc())
+            .first()
+        )
+    if not participant:
+        guest_session = _guest_id(request)
+        if guest_session:
+            participant = (
+                db.query(XmasParticipant)
+                .filter(XmasParticipant.is_guest == True, XmasParticipant.guest_session == guest_session)
+                .order_by(XmasParticipant.joined_at.desc())
+                .first()
+            )
+    if not participant:
+        raise HTTPException(status_code=404, detail="No event joined yet")
+    return _participant_out(participant)
+
+
 
 # ---------------------------------------------------------------------------
 # File upload (B2)
