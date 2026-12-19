@@ -33,7 +33,6 @@ export default function XmasJoin() {
     setError('')
     setLoading(true)
     const code = codeOverride || roomCode
-    e.preventDefault()
     setError('')
     setLoading(true)
     try {
