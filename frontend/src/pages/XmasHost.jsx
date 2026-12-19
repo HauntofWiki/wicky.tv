@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import { drawXmasGift, getXmasEventByRoomCode } from '../api'
 
 const BASE = '/api'
@@ -59,6 +59,7 @@ function playCustomSound(url) {
 
 export default function XmasHost() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const roomCode = searchParams.get('room')
   const [event, setEvent] = useState(null)
@@ -194,10 +195,24 @@ export default function XmasHost() {
         <h1 style={styles.title}>
           {event.holiday} {event.year}
         </h1>
-        <div style={styles.meta}>
+        <div style={styles.headerActions}>
+          <button
+            style={styles.dadBtn}
+            onClick={() => {
+              const latest = draws.length > 0 ? draws[draws.length - 1] : null
+              const gift = latest ? gifts.find((g) => g.id === latest.gift_id) : null
+              const text = gift?.to_display_name || displayText || 'DOBIE'
+              const returnPath = id ? `/xmas/display/${id}` : `/display?room=${encodeURIComponent(roomCode || '')}`
+              navigate(`/xmas/dadmode?text=${encodeURIComponent(text)}&return=${encodeURIComponent(returnPath)}`)
+            }}
+          >
+            Dad Mode
+          </button>
+          <div style={styles.meta}>
           {event.room_code && <span>room: {event.room_code}</span>}
           <span>remaining: {remaining}</span>
           <span>opened: {draws.length}</span>
+        </div>
         </div>
       </header>
 
@@ -248,6 +263,7 @@ export default function XmasHost() {
           </div>
         </div>
       </footer>
+      <div style={styles.scanlines} aria-hidden="true" />
     </div>
   )
 }
@@ -255,7 +271,7 @@ export default function XmasHost() {
 const styles = {
   screen: {
     minHeight: '100vh',
-    background: '#0a0a0f',
+    background: '#080a08',
     color: '#fff',
     display: 'flex',
     flexDirection: 'column',
@@ -271,7 +287,8 @@ const styles = {
   title: {
     margin: 0,
     fontSize: '28px',
-    color: 'var(--accent, #00d4aa)',
+    color: '#ffb000',
+    textShadow: '0 0 20px rgba(255, 176, 0, 0.4)',
   },
   meta: {
     display: 'flex',
@@ -280,6 +297,23 @@ const styles = {
     color: 'rgba(255,255,255,0.6)',
     textTransform: 'uppercase',
     letterSpacing: '1px',
+  },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '16px',
+  },
+  dadBtn: {
+    fontSize: '12px',
+    padding: '8px 14px',
+    borderRadius: '4px',
+    border: '1px solid rgba(255, 176, 0, 0.6)',
+    background: 'rgba(255, 176, 0, 0.1)',
+    color: '#ffb000',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+    cursor: 'pointer',
   },
   main: {
     flex: 1,
@@ -297,8 +331,9 @@ const styles = {
     fontSize: 'clamp(48px, 10vw, 120px)',
     fontWeight: 800,
     lineHeight: 1.1,
-    textShadow: '0 0 40px rgba(0, 212, 170, 0.3)',
+    textShadow: '0 0 40px rgba(255, 176, 0, 0.35)',
     minHeight: '1.2em',
+    color: '#fff8e7',
   },
   displaySub: {
     marginTop: '20px',
@@ -311,11 +346,12 @@ const styles = {
     padding: '18px 48px',
     borderRadius: '8px',
     border: 'none',
-    background: 'var(--accent, #00d4aa)',
-    color: '#000',
+    background: '#e63946',
+    color: '#fff',
     fontWeight: 700,
     textTransform: 'uppercase',
     letterSpacing: '1px',
+    boxShadow: '0 0 24px rgba(230, 57, 70, 0.35)',
   },
   footer: {
     display: 'grid',
@@ -351,8 +387,8 @@ const styles = {
     gap: '8px',
   },
   person: {
-    background: 'rgba(0, 212, 170, 0.12)',
-    color: 'var(--accent, #00d4aa)',
+    background: 'rgba(255, 176, 0, 0.12)',
+    color: '#ffb000',
     padding: '6px 12px',
     borderRadius: '4px',
   },
@@ -362,5 +398,14 @@ const styles = {
     justifyContent: 'center',
     height: '100vh',
     fontSize: '20px',
+  },
+  scanlines: {
+    position: 'fixed',
+    inset: 0,
+    pointerEvents: 'none',
+    background:
+      'repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 3px)',
+    mixBlendMode: 'multiply',
+    zIndex: 9999,
   },
 }

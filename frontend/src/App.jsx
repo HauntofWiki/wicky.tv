@@ -106,6 +106,7 @@ export default function App() {
           <Route path="/xmas/events/:id/gifts" element={<ProtectedRoute><XmasGiftEntry /></ProtectedRoute>} />
           <Route path="/xmas/admin" element={<AdminRoute><XmasAdmin /></AdminRoute>} />
           <Route path="/xmas/display/:id" element={<XmasHost />} />
+          <Route path="/xmas/dadmode" element={<XmasDadMode />} />
           {isPartyDomain() && (
             <>
               <Route path="/display" element={<XmasHost />} />
