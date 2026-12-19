@@ -187,6 +187,26 @@ export default function XmasGiftEntry() {
 
   const myGifts = gifts.filter((g) => g.from_display_name === me.nickname)
 
+  function fromLabel(gift) {
+    if (gift.is_secret_santa) return 'Secret Santa'
+    if (gift.from_participant?.profile?.display_name) {
+      return gift.from_participant.profile.display_name
+    }
+    return gift.from_display_name
+  }
+
+  function fromSub(gift) {
+    if (gift.is_secret_santa) return null
+    const bits = []
+    const profile = gift.from_participant?.profile
+    if (profile?.username) bits.push(`@${profile.username}`)
+    if (gift.from_display_name && (!profile?.display_name || gift.from_display_name !== profile.display_name)) {
+      bits.push(gift.from_display_name)
+    }
+    if (profile?.title) bits.push(profile.title)
+    return bits.length > 0 ? bits.join(' · ') : null
+  }
+
   return (
     <div style={styles.page}>
       <NavHeader />
@@ -294,8 +314,9 @@ export default function XmasGiftEntry() {
                   <div style={styles.cardBody}>
                     <div>
                       <strong>to:</strong> {gift.to_display_name} ·{' '}
-                      <strong>from:</strong> {gift.from_display_name}
+                      <strong>from:</strong> {fromLabel(gift)}
                     </div>
+                    {fromSub(gift) && <div style={styles.profileSub}>{fromSub(gift)}</div>}
                     <div style={styles.muted}>{gift.description}</div>
                     <div style={styles.tags}>
                       {gift.is_secret_santa && <span style={styles.tagPurple}>secret santa</span>}
@@ -395,6 +416,11 @@ const styles = {
     color: 'var(--text-muted)',
     fontSize: '14px',
     marginBottom: '16px',
+  },
+  profileSub: {
+    fontSize: '12px',
+    color: 'var(--text-muted)',
+    marginBottom: '4px',
   },
   error: {
     marginBottom: '16px',

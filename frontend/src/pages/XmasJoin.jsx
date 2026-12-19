@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../App'
 import { getMe } from '../api'
-import { getXmasEventByRoomCode, joinXmasEvent } from '../api'
+import { getXmasEventByRoomCode, joinXmasEvent, listXmasParticipants } from '../api'
 import XmasGuide from '../components/XmasGuide'
 
 export default function XmasJoin() {
@@ -14,6 +14,7 @@ export default function XmasJoin() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [joined, setJoined] = useState(false)
+  const [participants, setParticipants] = useState([])
 
   async function handleLookup(e) {
     e.preventDefault()
@@ -34,19 +35,30 @@ export default function XmasJoin() {
     setError('')
     setLoading(true)
     try {
-      if (!user) {
-        // Prompt login by navigating to login with return path
-        const returnPath = `/xmas/join?room=${encodeURIComponent(roomCode)}`
-        navigate(`/login?next=${encodeURIComponent(returnPath)}`)
-        return
-      }
       await joinXmasEvent(event.id, nickname)
+      const parts = await listXmasParticipants(event.id)
+      setParticipants(parts)
       setJoined(true)
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
+  }
+
+  function participantLabel(p) {
+    if (p.profile?.display_name) return p.profile.display_name
+    if (p.profile?.username) return `@${p.profile.username}`
+    return p.nickname || 'guest'
+  }
+
+  function participantSub(p) {
+    const bits = []
+    if (p.profile?.display_name && p.nickname && p.nickname !== p.profile.display_name) {
+      bits.push(p.nickname)
+    }
+    if (p.profile?.title) bits.push(p.profile.title)
+    return bits.join(' · ')
   }
 
   if (joined) {
@@ -58,9 +70,28 @@ export default function XmasJoin() {
             {event.holiday} {event.year}
           </p>
           <p>nickname: <strong>{nickname}</strong></p>
-          <button onClick={() => navigate(`/xmas/events/${event.id}/gifts`)} style={styles.btn}>
-            add your gifts
-          </button>
+
+          {participants.length > 0 && (
+            <div style={styles.lobby}>
+              <h3 style={styles.lobbyTitle}>lobby</h3>
+              <ul style={styles.lobbyList}>
+                {participants.map((p) => (
+                  <li key={p.id} style={styles.lobbyItem}>
+                    <span style={styles.lobbyName}>{participantLabel(p)}</span>
+                    {participantSub(p) && <span style={styles.lobbySub}>{participantSub(p)}</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {user ? (
+            <button onClick={() => navigate(`/xmas/events/${event.id}/gifts`)} style={styles.btn}>
+              add your gifts
+            </button>
+          ) : (
+            <p style={styles.muted}>log in to add gifts.</p>
+          )}
         </div>
       </div>
     )
@@ -109,7 +140,7 @@ export default function XmasJoin() {
             </div>
             {!user && (
               <p style={styles.muted}>
-                you'll be asked to log in next.
+                guests can join the lobby without an account.
               </p>
             )}
             <button type="submit" disabled={loading}>
@@ -181,5 +212,39 @@ const styles = {
     background: 'var(--surface)',
     border: '1px solid var(--border)',
     color: 'var(--text)',
+  },
+  lobby: {
+    margin: '20px 0',
+    padding: '16px',
+    background: 'var(--bg)',
+    border: '1px solid var(--border)',
+    borderRadius: '4px',
+  },
+  lobbyTitle: {
+    fontSize: '14px',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+    marginBottom: '12px',
+    color: 'var(--text-muted)',
+  },
+  lobbyList: {
+    listStyle: 'none',
+    padding: 0,
+    margin: 0,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '10px',
+  },
+  lobbyItem: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '2px',
+  },
+  lobbyName: {
+    fontWeight: 700,
+  },
+  lobbySub: {
+    fontSize: '12px',
+    color: 'var(--text-muted)',
   },
 }

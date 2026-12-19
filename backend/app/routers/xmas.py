@@ -1,10 +1,10 @@
 import uuid
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Request, Response, UploadFile
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user, require_admin
+from app.auth import get_current_user, get_optional_current_user, require_admin
 from app.database import get_db
 from app.models import User
 from app.models_xmas import (
@@ -32,6 +32,35 @@ router = APIRouter(prefix="/xmas", tags=["xmas"])
 
 ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
+GUEST_COOKIE = "xmas_guest_id"
+
+
+def _guest_id(request: Request) -> Optional[str]:
+    return request.cookies.get(GUEST_COOKIE)
+
+
+def _set_guest_cookie(response: Response, guest_id: str):
+    response.set_cookie(
+        key=GUEST_COOKIE,
+        value=guest_id,
+        httponly=True,
+        samesite="lax",
+        secure=True,
+        max_age=30 * 24 * 3600,
+    )
+
+
+def _participant_out(participant: XmasParticipant) -> XmasParticipantOut:
+    profile = {}
+    if participant.user:
+        profile = {
+            "username": participant.user.username,
+            "display_name": participant.user.display_name,
+            "title": participant.user.title,
+        }
+    return XmasParticipantOut.model_validate(
+        participant, from_attributes=True
+    ).model_copy(update={"profile": profile})
 
 
 # ---------------------------------------------------------------------------
@@ -107,13 +136,14 @@ def get_current_event(
 @router.get("/events/{event_id}", response_model=XmasEventOut)
 def get_event(
     event_id: int,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
-    _require_participant_or_admin(event, user, db)
+    _require_participant_or_admin(event, user, _guest_id(request), db)
     return event
 
 
@@ -177,54 +207,80 @@ def reset_event(
 def join_event(
     event_id: int,
     data: XmasParticipantCreate,
-    user: User = Depends(get_current_user),
+    request: Request,
+    response: Response,
+    user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
-    existing = (
-        db.query(XmasParticipant)
-        .filter(XmasParticipant.event_id == event_id, XmasParticipant.user_id == user.id)
-        .first()
-    )
-    if existing:
-        raise HTTPException(status_code=409, detail="Already joined this event")
+    guest_session = _guest_id(request)
 
-    nickname = data.nickname or user.display_name or user.username
-    participant = XmasParticipant(
-        event_id=event_id,
-        user_id=user.id,
-        nickname=nickname,
-        is_admin=user.is_admin,
-    )
+    if user:
+        existing = (
+            db.query(XmasParticipant)
+            .filter(XmasParticipant.event_id == event_id, XmasParticipant.user_id == user.id)
+            .first()
+        )
+        if existing:
+            raise HTTPException(status_code=409, detail="Already joined this event")
+        nickname = data.nickname or user.display_name or user.username
+        participant = XmasParticipant(
+            event_id=event_id,
+            user_id=user.id,
+            nickname=nickname,
+            is_admin=user.is_admin,
+        )
+    else:
+        if not guest_session:
+            guest_session = uuid.uuid4().hex
+            _set_guest_cookie(response, guest_session)
+        existing = (
+            db.query(XmasParticipant)
+            .filter(
+                XmasParticipant.event_id == event_id,
+                XmasParticipant.is_guest == True,
+                XmasParticipant.guest_session == guest_session,
+            )
+            .first()
+        )
+        if existing:
+            raise HTTPException(status_code=409, detail="Already joined this event as a guest")
+        nickname = data.nickname or "guest"
+        participant = XmasParticipant(
+            event_id=event_id,
+            user_id=None,
+            nickname=nickname,
+            is_guest=True,
+            guest_session=guest_session,
+        )
+
     db.add(participant)
     db.commit()
     db.refresh(participant)
-    participant.username = user.username
-    return participant
+    return _participant_out(participant)
 
 
 @router.get("/events/{event_id}/participants", response_model=List[XmasParticipantOut])
 def list_participants(
     event_id: int,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
-    _require_participant_or_admin(event, user, db)
+    _require_participant_or_admin(event, user, _guest_id(request), db)
 
     participants = (
         db.query(XmasParticipant)
         .filter(XmasParticipant.event_id == event_id)
         .all()
     )
-    for p in participants:
-        p.username = p.user.username
-    return participants
+    return [_participant_out(p) for p in participants]
 
 
 
@@ -260,19 +316,26 @@ async def upload_image(
 @router.get("/events/{event_id}/gifts", response_model=List[XmasGiftOut])
 def list_gifts(
     event_id: int,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
-    _require_participant_or_admin(event, user, db)
-    return (
+    _require_participant_or_admin(event, user, _guest_id(request), db)
+    gifts = (
         db.query(XmasGift)
         .filter(XmasGift.event_id == event_id)
         .order_by(XmasGift.created_at.asc())
         .all()
     )
+    return [
+        XmasGiftOut.model_validate(g, from_attributes=True).model_copy(
+            update={"from_participant": _participant_out(g.from_participant) if g.from_participant else None}
+        )
+        for g in gifts
+    ]
 
 
 @router.post("/events/{event_id}/gifts", response_model=XmasGiftOut)
@@ -382,13 +445,14 @@ def draw_gift(
 @router.get("/events/{event_id}/draws", response_model=List[XmasDrawOut])
 def list_draws(
     event_id: int,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
-    _require_participant_or_admin(event, user, db)
+    _require_participant_or_admin(event, user, _guest_id(request), db)
     return (
         db.query(XmasDraw)
         .filter(XmasDraw.event_id == event_id)
@@ -449,9 +513,14 @@ def host_state(event_id: int, db: Session = Depends(get_db)):
 
     return {
         "event": XmasEventOut.model_validate(event),
-        "gifts": [XmasGiftOut.model_validate(g) for g in gifts],
+        "gifts": [
+            XmasGiftOut.model_validate(g, from_attributes=True).model_copy(
+                update={"from_participant": _participant_out(g.from_participant) if g.from_participant else None}
+            )
+            for g in gifts
+        ],
         "draws": [XmasDrawOut.model_validate(d) for d in draws],
-        "participants": [XmasParticipantOut.model_validate(p) for p in participants],
+        "participants": [_participant_out(p) for p in participants],
         "lottery": {
             "total": total_tickets,
             "awarded": awarded_tickets,
@@ -473,12 +542,36 @@ def _get_participant(event_id: int, user_id: int, db: Session) -> Optional[XmasP
     )
 
 
-def _require_participant_or_admin(event: XmasEvent, user: User, db: Session):
-    if user.is_admin:
+def _get_guest_participant(event_id: int, guest_session: Optional[str], db: Session) -> Optional[XmasParticipant]:
+    if not guest_session:
+        return None
+    return (
+        db.query(XmasParticipant)
+        .filter(
+            XmasParticipant.event_id == event_id,
+            XmasParticipant.is_guest == True,
+            XmasParticipant.guest_session == guest_session,
+        )
+        .first()
+    )
+
+
+def _require_participant_or_admin(
+    event: XmasEvent,
+    user: Optional[User],
+    guest_session: Optional[str],
+    db: Session,
+):
+    if user and user.is_admin:
         return
-    participant = _get_participant(event.id, user.id, db)
-    if not participant:
-        raise HTTPException(status_code=403, detail="Join this event to view details")
+    if user:
+        participant = _get_participant(event.id, user.id, db)
+        if participant:
+            return
+    guest = _get_guest_participant(event.id, guest_session, db)
+    if guest:
+        return
+    raise HTTPException(status_code=403, detail="Join this event to view details")
 
 
 def _require_gift_owner_or_admin(gift: XmasGift, event_id: int, user: User, db: Session):
