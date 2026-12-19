@@ -27,6 +27,7 @@ import XmasAdmin from './pages/XmasAdmin'
 import XmasHost from './pages/XmasHost'
 import XmasJoin from './pages/XmasJoin'
 import XmasDadMode from './pages/XmasDadMode'
+import XmasHome from './pages/XmasHome'
 
 const AuthContext = createContext(null)
 
@@ -74,7 +75,7 @@ function XmasRootRoute() {
   if (loading) return null
   if (!user) return <Navigate to="/login" replace />
   if (user.is_admin) return <Navigate to="/xmas/admin" replace />
-  return <Navigate to="/xmas/join" replace />
+  return <Navigate to="/xmas/home" replace />
 }
 
 export default function App() {
@@ -111,6 +112,7 @@ export default function App() {
           <Route path="/xmas/events/:id/gifts" element={<ProtectedRoute><XmasGiftEntry /></ProtectedRoute>} />
           <Route path="/xmas/admin" element={<AdminRoute><XmasAdmin /></AdminRoute>} />
           <Route path="/xmas/join" element={<ProtectedRoute><XmasJoin /></ProtectedRoute>} />
+          <Route path="/xmas/home" element={<ProtectedRoute><XmasHome /></ProtectedRoute>} />
           <Route path="/xmas/display/:id" element={<XmasHost />} />
           <Route path="/xmas/dadmode" element={<XmasDadMode />} />
           {isPartyDomain() && (
