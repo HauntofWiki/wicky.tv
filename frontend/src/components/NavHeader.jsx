@@ -3,6 +3,26 @@ import { useNavigate } from 'react-router-dom'
 import { getNotifications, logout } from '../api'
 import { useAuth } from '../App'
 
+function isXmasDomain() {
+  try {
+    return window.location.hostname === 'xmas.wicky.tv'
+  } catch {
+    return false
+  }
+}
+
+function isProggyDomain() {
+  try {
+    return window.location.hostname === 'proggy.wicky.tv'
+  } catch {
+    return false
+  }
+}
+
+function isXmasApp() {
+  return isXmasDomain() || isProggyDomain()
+}
+
 export default function NavHeader() {
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
@@ -25,35 +45,54 @@ export default function NavHeader() {
 
   const go = (path) => { navigate(path); setMenuOpen(false) }
 
+  const xmasApp = isXmasApp()
+  const xmasDomain = isXmasDomain()
+  const homePath = xmasDomain ? '/xmas/home' : '/'
+
   return (
     <>
       <div style={styles.header}>
-        <span style={styles.logo} onClick={() => go(user ? '/home' : '/')}>wicky.tv</span>
+        <span style={styles.logo} onClick={() => go(homePath)}>
+          {xmasDomain ? 'xmas' : xmasApp ? 'proggy' : 'wicky.tv'}
+        </span>
         {user ? (
-          <>
-            <div style={styles.rightGroup}>
-            <span style={styles.newBtn} onClick={() => go('/new')}>+</span>
+          <div style={styles.rightGroup}>
+            {!xmasApp && <span style={styles.newBtn} onClick={() => go('/new')}>+</span>}
             <div className="nav-full">
-              <span style={styles.navLink} onClick={() => go('/home')}>morioh</span>
-              <span style={styles.navLink} onClick={() => go('/notifications')}>
-                pings{unread > 0 && <span style={styles.badge}>{unread}</span>}
-              </span>
-              <span style={styles.navLink} onClick={() => go('/people')}>beings</span>
-              <span style={styles.navLink} onClick={() => go('/tags')}>relays</span>
-              <span style={styles.navLink} onClick={() => go(`/@${user.username}`)}>@{user.username}</span>
-              <span style={styles.navLink} onClick={() => go('/settings')}>settings</span>
-              <a style={styles.navLink} href="https://xmas.wicky.tv/">xmas</a>
-              <a style={styles.navLink} href="https://proggy.wicky.tv/">proggy</a>
-              <span style={styles.navLink} onClick={handleLogout}>disconnect</span>
-              {user.is_admin && (
-                <span style={styles.navLink} onClick={() => go('/admin')}>admin</span>
+              {xmasApp ? (
+                <>
+                  <a style={styles.navLink} href={xmasDomain ? 'https://proggy.wicky.tv/' : 'https://xmas.wicky.tv/'}>
+                    {xmasDomain ? 'proggy' : 'xmas'}
+                  </a>
+                  <span style={styles.navLink} onClick={() => go('/settings')}>profile</span>
+                  {user.is_admin && xmasDomain && (
+                    <span style={styles.navLink} onClick={() => go('/xmas/admin')}>admin</span>
+                  )}
+                  <span style={styles.navLink} onClick={handleLogout}>disconnect</span>
+                </>
+              ) : (
+                <>
+                  <span style={styles.navLink} onClick={() => go('/home')}>morioh</span>
+                  <span style={styles.navLink} onClick={() => go('/notifications')}>
+                    pings{unread > 0 && <span style={styles.badge}>{unread}</span>}
+                  </span>
+                  <span style={styles.navLink} onClick={() => go('/people')}>beings</span>
+                  <span style={styles.navLink} onClick={() => go('/tags')}>relays</span>
+                  <span style={styles.navLink} onClick={() => go(`/@${user.username}`)}>@{user.username}</span>
+                  <span style={styles.navLink} onClick={() => go('/settings')}>settings</span>
+                  <a style={styles.navLink} href="https://xmas.wicky.tv/">xmas</a>
+                  <a style={styles.navLink} href="https://proggy.wicky.tv/">proggy</a>
+                  <span style={styles.navLink} onClick={handleLogout}>disconnect</span>
+                  {user.is_admin && (
+                    <span style={styles.navLink} onClick={() => go('/admin')}>admin</span>
+                  )}
+                </>
               )}
             </div>
             <button className="hamburger-btn" onClick={() => setMenuOpen(o => !o)}>
               {menuOpen ? '✕' : '≡'}
             </button>
-            </div>
-          </>
+          </div>
         ) : (
           <div style={styles.nav}>
             <span style={styles.navLink} onClick={() => go('/login')}>log in</span>
@@ -63,19 +102,34 @@ export default function NavHeader() {
 
       {user && menuOpen && (
         <div className="mobile-nav-menu">
-          <span className="mobile-nav-menu-item" onClick={() => go('/home')}>morioh</span>
-          <span className="mobile-nav-menu-item" onClick={() => go('/notifications')}>
-            pings{unread > 0 && <span style={styles.badge}>{unread}</span>}
-          </span>
-          <span className="mobile-nav-menu-item" onClick={() => go('/people')}>beings</span>
-          <span className="mobile-nav-menu-item" onClick={() => go('/tags')}>relays</span>
-          <span className="mobile-nav-menu-item" onClick={() => go(`/@${user.username}`)}>@{user.username}</span>
-          <span className="mobile-nav-menu-item" onClick={() => go('/settings')}>settings</span>
-          <a className="mobile-nav-menu-item" href="https://xmas.wicky.tv/">xmas</a>
-          <a className="mobile-nav-menu-item" href="https://proggy.wicky.tv/">proggy</a>
-          <span className="mobile-nav-menu-item" onClick={handleLogout}>disconnect</span>
-          {user.is_admin && (
-            <span className="mobile-nav-menu-item" onClick={() => go('/admin')}>admin</span>
+          {xmasApp ? (
+            <>
+              <a className="mobile-nav-menu-item" href={xmasDomain ? 'https://proggy.wicky.tv/' : 'https://xmas.wicky.tv/'}>
+                {xmasDomain ? 'proggy' : 'xmas'}
+              </a>
+              <span className="mobile-nav-menu-item" onClick={() => go('/settings')}>profile</span>
+              {user.is_admin && xmasDomain && (
+                <span className="mobile-nav-menu-item" onClick={() => go('/xmas/admin')}>admin</span>
+              )}
+              <span className="mobile-nav-menu-item" onClick={handleLogout}>disconnect</span>
+            </>
+          ) : (
+            <>
+              <span className="mobile-nav-menu-item" onClick={() => go('/home')}>morioh</span>
+              <span className="mobile-nav-menu-item" onClick={() => go('/notifications')}>
+                pings{unread > 0 && <span style={styles.badge}>{unread}</span>}
+              </span>
+              <span className="mobile-nav-menu-item" onClick={() => go('/people')}>beings</span>
+              <span className="mobile-nav-menu-item" onClick={() => go('/tags')}>relays</span>
+              <span className="mobile-nav-menu-item" onClick={() => go(`/@${user.username}`)}>@{user.username}</span>
+              <span className="mobile-nav-menu-item" onClick={() => go('/settings')}>settings</span>
+              <a className="mobile-nav-menu-item" href="https://xmas.wicky.tv/">xmas</a>
+              <a className="mobile-nav-menu-item" href="https://proggy.wicky.tv/">proggy</a>
+              <span className="mobile-nav-menu-item" onClick={handleLogout}>disconnect</span>
+              {user.is_admin && (
+                <span className="mobile-nav-menu-item" onClick={() => go('/admin')}>admin</span>
+              )}
+            </>
           )}
         </div>
       )}

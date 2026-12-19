@@ -36,9 +36,11 @@ class XmasParticipant(Base):
 
     id = Column(Integer, primary_key=True)
     event_id = Column(Integer, ForeignKey("xmas_events.id"), nullable=False)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     nickname = Column(String(100), nullable=True)
     is_admin = Column(Boolean, default=False, nullable=False)
+    is_guest = Column(Boolean, default=False, nullable=False)
+    guest_session = Column(String(64), nullable=True, index=True)
     joined_at = Column(DateTime, default=datetime.utcnow)
 
     event = relationship("XmasEvent", back_populates="participants")

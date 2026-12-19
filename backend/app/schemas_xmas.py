@@ -34,16 +34,24 @@ class XmasParticipantCreate(BaseModel):
     nickname: Optional[str] = None
 
 
+class XmasParticipantProfile(BaseModel):
+    username: Optional[str] = None
+    display_name: Optional[str] = None
+    title: Optional[str] = None
+
+
 class XmasParticipantOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
     event_id: int
-    user_id: int
+    user_id: Optional[int] = None
     nickname: Optional[str]
     is_admin: bool
+    is_guest: bool = False
+    guest_session: Optional[str] = None
     joined_at: datetime
-    username: Optional[str] = None
+    profile: XmasParticipantProfile
 
 
 class XmasGiftCreate(BaseModel):
@@ -76,6 +84,7 @@ class XmasGiftOut(BaseModel):
     opened_at: Optional[datetime]
     opened_order: Optional[int]
     created_at: datetime
+    from_participant: Optional[XmasParticipantOut] = None
 
 
 class XmasDrawOut(BaseModel):
