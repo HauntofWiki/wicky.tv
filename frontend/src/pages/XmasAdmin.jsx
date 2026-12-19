@@ -96,8 +96,10 @@ export default function XmasAdmin() {
 
   async function handleRoomCodeSave() {
     if (!event) return
+    const code = roomCode.trim().toUpperCase()
+    setRoomCode(code)
     try {
-      await updateXmasEvent(event.id, { room_code: roomCode })
+      await updateXmasEvent(event.id, { room_code: code })
       await loadEventDetail(event.id)
     } catch (err) {
       setError(err.message)
@@ -290,8 +292,10 @@ export default function XmasAdmin() {
                 <input
                   type="text"
                   value={roomCode}
-                  onChange={(e) => setRoomCode(e.target.value)}
+                  onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
                   placeholder="e.g., SANTA26"
+                  autoCapitalize="characters"
+                  autoCorrect="off"
                 />
               </div>
               <button type="button" onClick={handleRoomCodeSave}>

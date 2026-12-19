@@ -1,12 +1,13 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../App'
 import { getMe } from '../api'
-import { getXmasEventByRoomCode, joinXmasEvent, listXmasParticipants, listXmasReactions, createXmasReaction } from '../api'
+import { getXmasEventByRoomCode, getMyXmasParticipant, joinXmasEvent, listXmasParticipants, listXmasReactions, createXmasReaction } from '../api'
 import XmasGuide from '../components/XmasGuide'
 
 export default function XmasJoin() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const { user, setUser } = useAuth()
   const [roomCode, setRoomCode] = useState('')
   const [nickname, setNickname] = useState(user?.display_name || user?.username || '')
@@ -19,13 +20,38 @@ export default function XmasJoin() {
 
   const EMOJIS = ['🎄', '🎁', '🎅', '🤶', '☃️', '❄️', '🔔', '🦌', '🍪', '🕯️']
 
-  async function handleLookup(e) {
+  useEffect(() => {
+    const room = searchParams.get('room')
+    if (room) {
+      setRoomCode(room.toUpperCase())
+      handleLookup({ preventDefault: () => {} }, room.toUpperCase())
+    }
+  }, [searchParams])
+
+  async function handleLookup(e, codeOverride) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    const code = codeOverride || roomCode
     e.preventDefault()
     setError('')
     setLoading(true)
     try {
-      const ev = await getXmasEventByRoomCode(roomCode)
+      const ev = await getXmasEventByRoomCode(code)
       setEvent(ev)
+      try {
+        await getMyXmasParticipant(ev.id)
+        const [parts, rxns] = await Promise.all([
+          listXmasParticipants(ev.id),
+          listXmasReactions(ev.id),
+        ])
+        setParticipants(parts)
+        setReactions(rxns)
+        setJoined(true)
+        startReactionPoll(ev.id)
+      } catch {
+        // not already a participant, show join form
+      }
     } catch (err) {
       setError(err.message)
     } finally {
@@ -174,7 +200,7 @@ export default function XmasJoin() {
               <input
                 type="text"
                 value={roomCode}
-                onChange={(e) => setRoomCode(e.target.value)}
+                onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
                 placeholder="e.g., SANTA26"
                 autoCapitalize="characters"
                 autoCorrect="off"
