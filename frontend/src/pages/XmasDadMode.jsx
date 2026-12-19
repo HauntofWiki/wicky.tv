@@ -8,7 +8,7 @@ const LETTER_H = 8
 const LETTER_W = 8
 const ANIMATION_FRAMES = 18
 const FRAME_MS = 80
-const HOLD_FRAMES = 18
+const HOLD_FRAMES = 24
 
 function playDadBeep() {
   try {
@@ -72,7 +72,6 @@ function generateFrames(text) {
     c: startCol + i * (LETTER_W + 2),
   }))
 
-  // 8 fly-in origins, one per slot, matching the chaotic spirit of XMASRND.
   const origins = [
     { r: -LETTER_H, c: 0 },
     { r: -LETTER_H, c: COLS - LETTER_W },
@@ -98,7 +97,6 @@ function generateFrames(text) {
     frames.push(grid)
   }
 
-  // Hold frames for the final color cycle.
   const final = buildGrid()
   chars.split('').forEach((ch, i) => drawLetter(final, ch, targets[i].r, targets[i].c))
   for (let i = 0; i < HOLD_FRAMES; i++) frames.push(final)
@@ -107,16 +105,16 @@ function generateFrames(text) {
 }
 
 const COLORS = [
-  '#33ff00',
-  '#00ff66',
-  '#00ffcc',
-  '#00ccff',
-  '#0066ff',
-  '#3300ff',
-  '#cc00ff',
-  '#ff0066',
-  '#ff3300',
-  '#ffcc00',
+  '#66ff66',
+  '#66ff99',
+  '#66ffcc',
+  '#66ccff',
+  '#6699ff',
+  '#9966ff',
+  '#ff66cc',
+  '#ff6699',
+  '#ff9966',
+  '#ffcc66',
 ]
 
 export default function XmasDadMode() {
@@ -126,18 +124,35 @@ export default function XmasDadMode() {
   const returnTo = searchParams.get('return') || '/xmas/admin'
 
   const frames = useMemo(() => generateFrames(text), [text])
+  const [started, setStarted] = useState(false)
   const [frameIndex, setFrameIndex] = useState(0)
   const [colorIndex, setColorIndex] = useState(0)
-  const [showHelp, setShowHelp] = useState(true)
   const frameRef = useRef(0)
+  const wrapperRef = useRef(null)
+  const preRef = useRef(null)
+  const [scale, setScale] = useState(1)
 
   useEffect(() => {
-    const hideHelp = setTimeout(() => setShowHelp(false), 2000)
-    return () => clearTimeout(hideHelp)
-  }, [])
+    function fit() {
+      const wrapper = wrapperRef.current
+      const pre = preRef.current
+      if (!wrapper || !pre) return
+      const available = wrapper.clientWidth - 32
+      const needed = pre.scrollWidth
+      if (needed > 0) {
+        setScale(Math.min(1, available / needed))
+      }
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [started])
 
   useEffect(() => {
+    if (!started) return
     playDadBeep()
+    frameRef.current = 0
+    setFrameIndex(0)
     const id = setInterval(() => {
       frameRef.current += 1
       if (frameRef.current >= frames.length) {
@@ -146,17 +161,23 @@ export default function XmasDadMode() {
       setFrameIndex(frameRef.current)
     }, FRAME_MS)
     return () => clearInterval(id)
-  }, [frames])
+  }, [started, frames])
 
   useEffect(() => {
+    if (!started) return
     const id = setInterval(() => {
       setColorIndex((i) => (i + 1) % COLORS.length)
     }, 120)
     return () => clearInterval(id)
-  }, [])
+  }, [started])
 
   useEffect(() => {
     function onKey(e) {
+      if (!started) {
+        e.preventDefault()
+        setStarted(true)
+        return
+      }
       if (e.code === 'Escape' || e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault()
         navigate(returnTo)
@@ -164,23 +185,36 @@ export default function XmasDadMode() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [navigate, returnTo])
+  }, [navigate, returnTo, started])
 
   const grid = frames[frameIndex]
   const color = COLORS[colorIndex]
 
   return (
-    <div style={styles.screen}>
-      <div style={styles.crt}>
-        <pre style={{ ...styles.terminal, color }}>
-          {grid.map((row, i) => (
-            <div key={i}>{row.join('')}</div>
-          ))}
-        </pre>
+    <div style={styles.screen} onClick={() => setStarted(true)}>
+      <div style={styles.crt} ref={wrapperRef}>
+        {!started ? (
+          <div style={styles.splash}>
+            <div style={styles.splashTitle}>DAD MODE</div>
+            <div style={styles.splashSub}>tap to start</div>
+          </div>
+        ) : (
+          <pre
+            ref={preRef}
+            style={{
+              ...styles.terminal,
+              color,
+              transform: `scale(${scale})`,
+              transformOrigin: 'top center',
+            }}
+          >
+            {grid.map((row, i) => (
+              <div key={i}>{row.join('')}</div>
+            ))}
+          </pre>
+        )}
       </div>
-      {showHelp && (
-        <div style={styles.help}>Press any key to exit Dad mode</div>
-      )}
+      {started && <div style={styles.help}>tap to exit</div>}
     </div>
   )
 }
@@ -194,22 +228,48 @@ const styles = {
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    userSelect: 'none',
   },
   crt: {
     position: 'relative',
-    padding: '2vw',
-    borderRadius: '20px',
-    boxShadow: 'inset 0 0 80px rgba(0,0,0,0.9), 0 0 40px rgba(51,255,0,0.15)',
+    width: '100%',
+    maxWidth: 'min(100vw, 1200px)',
+    height: 'auto',
+    padding: '24px',
+    borderRadius: '12px',
+    boxShadow: 'inset 0 0 80px rgba(0,0,0,0.9), 0 0 40px rgba(102,255,102,0.2)',
     background: 'radial-gradient(ellipse at center, #0b1a0b 0%, #000 100%)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   terminal: {
     margin: 0,
-    fontFamily: "'Courier New', Courier, monospace",
-    fontSize: 'clamp(10px, 1.4vw, 18px)',
-    lineHeight: '1.15',
-    letterSpacing: '1px',
-    textShadow: '0 0 8px currentColor, 0 0 16px currentColor',
+    fontFamily: "'Courier New', 'Courier Prime', Courier, monospace",
+    fontSize: '16px',
+    lineHeight: '1.12',
+    letterSpacing: '0.5px',
+    textShadow: '0 0 6px currentColor, 0 0 12px currentColor',
     whiteSpace: 'pre',
+  },
+  splash: {
+    textAlign: 'center',
+    color: '#66ff66',
+    fontFamily: "'Courier New', 'Courier Prime', Courier, monospace",
+    textShadow: '0 0 12px #66ff66, 0 0 24px #66ff66',
+  },
+  splashTitle: {
+    fontSize: 'clamp(32px, 10vw, 80px)',
+    fontWeight: 700,
+    letterSpacing: '4px',
+  },
+  splashSub: {
+    fontSize: 'clamp(14px, 4vw, 24px)',
+    marginTop: '16px',
+    textTransform: 'uppercase',
+    letterSpacing: '2px',
+    opacity: 0.7,
   },
   help: {
     position: 'absolute',
@@ -217,7 +277,7 @@ const styles = {
     left: '50%',
     transform: 'translateX(-50%)',
     color: 'rgba(255,255,255,0.5)',
-    fontFamily: "'Courier New', Courier, monospace",
+    fontFamily: "'Courier New', 'Courier Prime', Courier, monospace",
     fontSize: '14px',
     textTransform: 'uppercase',
     letterSpacing: '2px',
