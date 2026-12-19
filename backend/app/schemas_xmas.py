@@ -96,3 +96,18 @@ class XmasDrawOut(BaseModel):
     gift_id: int
     lottery_ticket_id: Optional[int]
     created_at: datetime
+
+
+class XmasReactionCreate(BaseModel):
+    emoji: str
+
+
+class XmasReactionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_id: int
+    participant_id: int
+    emoji: str
+    created_at: datetime
+    participant: Optional[XmasParticipantOut] = None

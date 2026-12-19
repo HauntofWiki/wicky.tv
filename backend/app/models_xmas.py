@@ -27,6 +27,7 @@ class XmasEvent(Base):
     participants = relationship("XmasParticipant", back_populates="event", cascade="all, delete-orphan")
     draws = relationship("XmasDraw", back_populates="event", cascade="all, delete-orphan")
     lottery_tickets = relationship("XmasLotteryTicket", back_populates="event", cascade="all, delete-orphan")
+    reactions = relationship("XmasReaction", back_populates="event", cascade="all, delete-orphan")
 
     __table_args__ = (UniqueConstraint("holiday", "year", name="uq_xmas_event_holiday_year"),)
 
@@ -113,3 +114,16 @@ class XmasLotteryTicket(Base):
     event = relationship("XmasEvent", back_populates="lottery_tickets")
     awarded_to = relationship("XmasParticipant")
     draw = relationship("XmasDraw", back_populates="lottery_ticket", uselist=False)
+
+
+class XmasReaction(Base):
+    __tablename__ = "xmas_reactions"
+
+    id = Column(Integer, primary_key=True)
+    event_id = Column(Integer, ForeignKey("xmas_events.id"), nullable=False)
+    participant_id = Column(Integer, ForeignKey("xmas_participants.id"), nullable=False)
+    emoji = Column(String(16), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    event = relationship("XmasEvent", back_populates="reactions")
+    participant = relationship("XmasParticipant")

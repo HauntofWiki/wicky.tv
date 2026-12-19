@@ -208,6 +208,14 @@ export const joinXmasEvent = (id, nickname) =>
 
 export const listXmasParticipants = (id) => request(`/xmas/events/${id}/participants`)
 
+export const listXmasReactions = (id) => request(`/xmas/events/${id}/reactions`)
+
+export const createXmasReaction = (id, emoji) =>
+  request(`/xmas/events/${id}/reactions`, {
+    method: 'POST',
+    body: JSON.stringify({ emoji }),
+  })
+
 export const listXmasGifts = (id) => request(`/xmas/events/${id}/gifts`)
 
 export const createXmasGift = (id, gift) =>

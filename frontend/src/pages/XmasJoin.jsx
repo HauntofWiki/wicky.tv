@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../App'
 import { getMe } from '../api'
-import { getXmasEventByRoomCode, joinXmasEvent, listXmasParticipants } from '../api'
+import { getXmasEventByRoomCode, joinXmasEvent, listXmasParticipants, listXmasReactions, createXmasReaction } from '../api'
 import XmasGuide from '../components/XmasGuide'
 
 export default function XmasJoin() {
@@ -15,6 +15,9 @@ export default function XmasJoin() {
   const [error, setError] = useState('')
   const [joined, setJoined] = useState(false)
   const [participants, setParticipants] = useState([])
+  const [reactions, setReactions] = useState([])
+
+  const EMOJIS = ['🎄', '🎁', '🎅', '🤶', '☃️', '❄️', '🔔', '🦌', '🍪', '🕯️']
 
   async function handleLookup(e) {
     e.preventDefault()
@@ -44,13 +47,41 @@ export default function XmasJoin() {
       }
     }
     try {
-      const parts = await listXmasParticipants(event.id)
+      const [parts, rxns] = await Promise.all([
+        listXmasParticipants(event.id),
+        listXmasReactions(event.id),
+      ])
       setParticipants(parts)
+      setReactions(rxns)
       setJoined(true)
+      startReactionPoll(event.id)
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
+    }
+  }
+
+  function startReactionPoll(eventId) {
+    const id = setInterval(async () => {
+      try {
+        const rxns = await listXmasReactions(eventId)
+        setReactions(rxns)
+      } catch {
+        // ignore polling errors
+      }
+    }, 3000)
+    return () => clearInterval(id)
+  }
+
+  async function sendReaction(emoji) {
+    if (!event) return
+    try {
+      await createXmasReaction(event.id, emoji)
+      const rxns = await listXmasReactions(event.id)
+      setReactions(rxns)
+    } catch (err) {
+      setError(err.message)
     }
   }
 
@@ -92,6 +123,28 @@ export default function XmasJoin() {
               </ul>
             </div>
           )}
+
+          {reactions.length > 0 && (
+            <div style={styles.lobby}>
+              <h3 style={styles.lobbyTitle}>cheer</h3>
+              <div style={styles.reactionCloud}>
+                {reactions.slice(-20).map((r, i) => (
+                  <span key={`${r.id}-${i}`} style={styles.reaction}>{r.emoji}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div style={styles.lobby}>
+            <h3 style={styles.lobbyTitle}>spam an emoji</h3>
+            <div style={styles.emojiRow}>
+              {EMOJIS.map((e) => (
+                <button key={e} type="button" style={styles.emojiBtn} onClick={() => sendReaction(e)}>
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {user ? (
             <button onClick={() => navigate(`/xmas/events/${event.id}/gifts`)} style={styles.btn}>
@@ -254,5 +307,28 @@ const styles = {
   lobbySub: {
     fontSize: '12px',
     color: 'var(--text-muted)',
+  },
+  reactionCloud: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+    fontSize: '24px',
+  },
+  reaction: {
+    animation: 'pop 0.3s ease-out',
+  },
+  emojiRow: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '8px',
+    justifyContent: 'center',
+  },
+  emojiBtn: {
+    fontSize: '22px',
+    padding: '8px 10px',
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
+    borderRadius: '6px',
+    cursor: 'pointer',
   },
 }
