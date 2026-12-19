@@ -95,6 +95,11 @@ export default function NavHeader() {
           </div>
         ) : (
           <div style={styles.nav}>
+            {xmasApp && (
+              <a style={styles.navLink} href={xmasDomain ? 'https://proggy.wicky.tv/' : 'https://xmas.wicky.tv/'}>
+                {xmasDomain ? 'proggy' : 'xmas'}
+              </a>
+            )}
             <span style={styles.navLink} onClick={() => go('/login')}>log in</span>
           </div>
         )}

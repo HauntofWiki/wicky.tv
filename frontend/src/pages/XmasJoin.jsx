@@ -36,6 +36,14 @@ export default function XmasJoin() {
     setLoading(true)
     try {
       await joinXmasEvent(event.id, nickname)
+    } catch (err) {
+      if (!err.message?.toLowerCase().includes('already joined')) {
+        setError(err.message)
+        setLoading(false)
+        return
+      }
+    }
+    try {
       const parts = await listXmasParticipants(event.id)
       setParticipants(parts)
       setJoined(true)
