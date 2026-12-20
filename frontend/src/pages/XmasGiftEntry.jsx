@@ -26,6 +26,7 @@ export default function XmasGiftEntry() {
   const [uploading, setUploading] = useState(false)
 
   const [form, setForm] = useState({
+    recipient_name: '',
     to_display_name: '',
     from_display_name: '',
     description: '',
@@ -75,6 +76,7 @@ export default function XmasGiftEntry() {
 
   function resetForm() {
     setForm({
+      recipient_name: '',
       to_display_name: '',
       from_display_name: me?.nickname || '',
       description: '',
@@ -112,6 +114,7 @@ export default function XmasGiftEntry() {
   function startEdit(gift) {
     setEditingId(gift.id)
     setForm({
+      recipient_name: gift.recipient_name,
       to_display_name: gift.to_display_name,
       from_display_name: gift.from_display_name,
       description: gift.description || '',
@@ -222,9 +225,19 @@ export default function XmasGiftEntry() {
         <section style={styles.section}>
           <h2 style={styles.sectionTitle}>{editingId ? 'edit gift' : 'add a gift'}</h2>
           <form onSubmit={handleSubmit} style={styles.form}>
+            <div style={styles.field}>
+              <label>recipient name (real / formal)</label>
+              <input
+                type="text"
+                value={form.recipient_name}
+                onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
+                placeholder="e.g., Mom"
+                required
+              />
+            </div>
             <div style={styles.row}>
               <div style={styles.field}>
-                <label>to</label>
+                <label>recipient display name / nickname</label>
                 <input
                   type="text"
                   value={form.to_display_name}
@@ -234,11 +247,12 @@ export default function XmasGiftEntry() {
                 />
               </div>
               <div style={styles.field}>
-                <label>from</label>
+                <label>giver display name</label>
                 <input
                   type="text"
                   value={form.from_display_name}
                   onChange={(e) => setForm({ ...form, from_display_name: e.target.value })}
+                  placeholder={me?.nickname || 'e.g., Santa Jr.'}
                   required
                 />
               </div>
@@ -255,7 +269,7 @@ export default function XmasGiftEntry() {
             </div>
 
             <div style={styles.field}>
-              <label>photo</label>
+              <label>photo <span style={styles.optional}>(optional)</span></label>
               {form.image_url ? (
                 <div style={styles.thumbRow}>
                   <img src={form.image_url} alt="Gift" style={styles.thumb} />
@@ -280,11 +294,12 @@ export default function XmasGiftEntry() {
 
             <label style={styles.checkRow}>
               <input
+                style={styles.checkBox}
                 type="checkbox"
                 checked={form.is_secret_santa}
                 onChange={(e) => setForm({ ...form, is_secret_santa: e.target.checked })}
               />
-              <span>secret santa (hide giver on reveal)</span>
+              <span style={styles.checkLabel}>secret santa — hide giver on reveal</span>
             </label>
 
             <div style={styles.row}>
@@ -313,7 +328,10 @@ export default function XmasGiftEntry() {
                   )}
                   <div style={styles.cardBody}>
                     <div>
-                      <strong>to:</strong> {gift.to_display_name} ·{' '}
+                      <strong>{gift.to_display_name}</strong>{' '}
+                      <span style={styles.mutedInline}>({gift.recipient_name})</span>
+                    </div>
+                    <div>
                       <strong>from:</strong> {fromLabel(gift)}
                     </div>
                     {fromSub(gift) && <div style={styles.profileSub}>{fromSub(gift)}</div>}
@@ -399,6 +417,8 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     gap: '6px',
+    flex: '1 1 220px',
+    minWidth: 0,
   },
   row: {
     display: 'flex',
@@ -407,15 +427,31 @@ const styles = {
   },
   checkRow: {
     display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
+    alignItems: 'flex-start',
+    gap: '10px',
     fontSize: '14px',
     cursor: 'pointer',
+  },
+  checkBox: {
+    flexShrink: 0,
+    width: '18px',
+    height: '18px',
+    marginTop: '2px',
+  },
+  checkLabel: {
+    lineHeight: 1.4,
+  },
+  optional: {
+    color: 'var(--text-muted)',
+    fontWeight: 'normal',
   },
   muted: {
     color: 'var(--text-muted)',
     fontSize: '14px',
     marginBottom: '16px',
+  },
+  mutedInline: {
+    color: 'var(--text-muted)',
   },
   profileSub: {
     fontSize: '12px',

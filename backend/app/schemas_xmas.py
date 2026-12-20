@@ -60,6 +60,7 @@ class XmasParticipantOut(BaseModel):
 
 
 class XmasGiftCreate(BaseModel):
+    recipient_name: str
     to_display_name: str
     from_display_name: str
     description: Optional[str] = None
@@ -68,6 +69,7 @@ class XmasGiftCreate(BaseModel):
 
 
 class XmasGiftUpdate(BaseModel):
+    recipient_name: Optional[str] = None
     to_display_name: Optional[str] = None
     from_display_name: Optional[str] = None
     description: Optional[str] = None
@@ -80,6 +82,7 @@ class XmasGiftOut(BaseModel):
 
     id: int
     event_id: int
+    recipient_name: str
     to_display_name: str
     from_display_name: str
     description: Optional[str]

@@ -69,6 +69,7 @@ class XmasGift(Base):
     event_id = Column(Integer, ForeignKey("xmas_events.id"), nullable=False)
     to_participant_id = Column(Integer, ForeignKey("xmas_participants.id", ondelete="SET NULL"), nullable=True)
     from_participant_id = Column(Integer, ForeignKey("xmas_participants.id", ondelete="SET NULL"), nullable=True)
+    recipient_name = Column(String(100), nullable=False)
     to_display_name = Column(String(100), nullable=False)
     from_display_name = Column(String(100), nullable=False)
     description = Column(Text, nullable=True)
