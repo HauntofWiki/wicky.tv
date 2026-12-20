@@ -262,14 +262,13 @@ export default function XmasGiftEntry() {
     return { background: 'rgba(255, 255, 255, 0.03)', borderColor: 'var(--border)', color: 'var(--text-muted)' }
   }
 
-  function availableGivers() {
-    return [
-      ...new Set(
-        allUsers
-          .map((u) => u.display_name || u.username)
-          .filter(Boolean)
-      ),
-    ]
+  function availableRecipientNames() {
+    const names = new Set()
+    allUsers.forEach((u) => {
+      if (u.display_name) names.add(u.display_name)
+      names.add(u.username)
+    })
+    return Array.from(names).sort()
   }
 
   const loginPage = (
@@ -412,8 +411,14 @@ export default function XmasGiftEntry() {
                   value={form.recipient_name}
                   onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
                   placeholder="e.g., Mom"
+                  list="recipient-list"
                   required
                 />
+                <datalist id="recipient-list">
+                  {availableRecipientNames().map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
               </div>
               <div style={styles.row}>
                 <div style={styles.field}>
@@ -433,14 +438,8 @@ export default function XmasGiftEntry() {
                     value={form.from_display_name}
                     onChange={(e) => setForm({ ...form, from_display_name: e.target.value })}
                     placeholder={user?.display_name || user?.username}
-                    list="giver-list"
                     required
                   />
-                  <datalist id="giver-list">
-                    {availableGivers().map((name) => (
-                      <option key={name} value={name} />
-                    ))}
-                  </datalist>
                 </div>
               </div>
 
@@ -575,8 +574,8 @@ const styles = {
     background: 'var(--surface)',
     border: '1px solid var(--border)',
     borderRadius: '6px',
-    padding: '20px',
-    marginBottom: '24px',
+    padding: '14px',
+    marginBottom: '16px',
   },
   eventBar: {
     display: 'flex',
@@ -585,7 +584,7 @@ const styles = {
     gap: '12px',
     marginBottom: '12px',
   },
-  field: { display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 220px', minWidth: 0 },
+  field: { display: 'flex', flexDirection: 'column', gap: '2px', flex: '1 1 220px', minWidth: 0 },
   select: {
     padding: '10px',
     borderRadius: '4px',
@@ -603,19 +602,20 @@ const styles = {
     fontSize: '13px',
   },
   giverBar: {
-    marginBottom: '20px',
+    marginBottom: '12px',
     fontSize: '14px',
   },
   banner: {
-    padding: '12px 16px',
+    padding: '10px 14px',
     background: 'rgba(255, 176, 0, 0.08)',
     border: '1px solid rgba(255, 176, 0, 0.2)',
     borderRadius: '6px',
     color: 'var(--text)',
-    marginBottom: '20px',
+    marginBottom: '12px',
+    fontSize: '14px',
   },
-  form: { display: 'flex', flexDirection: 'column', gap: '12px' },
-  row: { display: 'flex', gap: '12px', flexWrap: 'wrap' },
+  form: { display: 'flex', flexDirection: 'column', gap: '6px' },
+  row: { display: 'flex', gap: '8px', flexWrap: 'wrap' },
   checkRow: { display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '14px', cursor: 'pointer' },
   checkBox: { flexShrink: 0, width: '18px', height: '18px', marginTop: '2px' },
   checkLabel: { lineHeight: 1.4 },
