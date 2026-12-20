@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../App'
 import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
-import { getXmasEventByRoomCode, joinXmasEvent, listXmasEvents } from '../api'
+import { getXmasEventByRoomCode, joinXmasEvent, listXmasEvents, login } from '../api'
 
 export default function XmasHome() {
   const navigate = useNavigate()
+  const { user, setUser } = useAuth()
   const [events, setEvents] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [roomCode, setRoomCode] = useState('')
   const [joining, setJoining] = useState(false)
+  const [loginForm, setLoginForm] = useState({ username: '', password: '' })
+  const [loggingIn, setLoggingIn] = useState(false)
 
   async function load() {
     setLoading(true)
@@ -26,7 +30,7 @@ export default function XmasHome() {
 
   useEffect(() => {
     load()
-  }, [])
+  }, [user])
 
   async function handleJoin(e) {
     e.preventDefault()
@@ -43,9 +47,38 @@ export default function XmasHome() {
     }
   }
 
-  const openEvents = events.filter((e) => e.status === 'open' || e.status === 'running')
-  const history = events.filter((e) => e.status === 'closed')
-  const draft = events.filter((e) => e.status === 'draft')
+  async function handleLogin(e) {
+    e.preventDefault()
+    setError('')
+    setLoggingIn(true)
+    try {
+      const me = await login(loginForm.username, loginForm.password)
+      setUser(me)
+    } catch (err) {
+      setError(err.message || 'login failed')
+    } finally {
+      setLoggingIn(false)
+    }
+  }
+
+  function statusLabel(status) {
+    if (status === 'running') return 'in progress'
+    if (status === 'closed') return 'complete'
+    return status
+  }
+
+  function eventAction(ev) {
+    if (ev.status === 'open') {
+      return { label: 'add / edit gifts', disabled: false }
+    }
+    if (ev.status === 'running') {
+      return { label: 'view your gifts', disabled: false }
+    }
+    if (ev.status === 'closed') {
+      return { label: 'view history', disabled: false }
+    }
+    return { label: 'not open yet', disabled: true }
+  }
 
   return (
     <div style={styles.page}>
@@ -58,101 +91,102 @@ export default function XmasHome() {
 
         {error && <p style={styles.error}>{error}</p>}
 
-        <section style={styles.section}>
-          <h2 style={styles.sectionTitle}>join an event</h2>
-          <form onSubmit={handleJoin} style={styles.row}>
-            <input
-              type="text"
-              placeholder="room code"
-              value={roomCode}
-              onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-              style={styles.input}
-            />
-            <button type="submit" disabled={!roomCode || joining} style={styles.btn}>
-              {joining ? '...' : 'join'}
-            </button>
-          </form>
-        </section>
+        {!user && (
+          <section style={styles.section}>
+            <h2 style={styles.sectionTitle}>log in</h2>
+            <form onSubmit={handleLogin} style={styles.form}>
+              <div style={styles.row}>
+                <div style={styles.field}>
+                  <label>username</label>
+                  <input
+                    type="text"
+                    value={loginForm.username}
+                    onChange={(e) => setLoginForm((f) => ({ ...f, username: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div style={styles.field}>
+                  <label>pin</label>
+                  <input
+                    type="password"
+                    value={loginForm.password}
+                    onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+              <button type="submit" disabled={loggingIn}>
+                {loggingIn ? '...' : 'log in'}
+              </button>
+            </form>
+            <p style={styles.muted}>
+              or{' '}
+              <span style={styles.link} onClick={() => navigate('/xmas/join')}>
+                join as a guest
+              </span>
+            </p>
+          </section>
+        )}
+
+        {user && (
+          <section style={styles.section}>
+            <h2 style={styles.sectionTitle}>join an event</h2>
+            <form onSubmit={handleJoin} style={styles.row}>
+              <input
+                type="text"
+                placeholder="room code"
+                value={roomCode}
+                onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                style={styles.input}
+              />
+              <button type="submit" disabled={!roomCode || joining} style={styles.btn}>
+                {joining ? '...' : 'join'}
+              </button>
+            </form>
+          </section>
+        )}
 
         {loading ? (
           <p style={styles.muted}>loading...</p>
         ) : (
           <>
-            {openEvents.length > 0 && (
+            {events.length > 0 && (
               <section style={styles.section}>
-                <h2 style={styles.sectionTitle}>my events</h2>
+                <h2 style={styles.sectionTitle}>events</h2>
                 <div style={styles.list}>
-                  {openEvents.map((ev) => (
-                    <div key={ev.id} style={styles.card}>
-                      <div>
-                        <strong>
-                          {ev.holiday} {ev.year}
-                        </strong>
-                        <span style={styles.badge}>{ev.status}</span>
+                  {events.map((ev) => {
+                    const action = eventAction(ev)
+                    return (
+                      <div key={ev.id} style={styles.card}>
+                        <div>
+                          <strong>
+                            {ev.holiday} {ev.year}
+                          </strong>
+                          <span style={styles.badge}>{statusLabel(ev.status)}</span>
+                        </div>
+                        <button
+                          onClick={() => navigate(`/xmas/events/${ev.id}/gifts`)}
+                          disabled={action.disabled}
+                          style={action.disabled ? styles.disabledBtn : styles.smallBtn}
+                        >
+                          {action.label}
+                        </button>
                       </div>
-                      <button
-                        onClick={() => navigate(`/xmas/events/${ev.id}/gifts`)}
-                        style={styles.smallBtn}
-                      >
-                        add / edit gifts
-                      </button>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </section>
             )}
 
-            {draft.length > 0 && (
-              <section style={styles.section}>
-                <h2 style={styles.sectionTitle}>upcoming</h2>
-                <div style={styles.list}>
-                  {draft.map((ev) => (
-                    <div key={ev.id} style={styles.card}>
-                      <div>
-                        <strong>
-                          {ev.holiday} {ev.year}
-                        </strong>
-                        <span style={styles.badge}>{ev.status}</span>
-                      </div>
-                      <button
-                        onClick={() => navigate(`/xmas/events/${ev.id}/gifts`)}
-                        style={styles.smallBtn}
-                      >
-                        add gifts
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {history.length > 0 && (
-              <section style={styles.section}>
-                <h2 style={styles.sectionTitle}>history</h2>
-                <div style={styles.list}>
-                  {history.map((ev) => (
-                    <div key={ev.id} style={styles.card}>
-                      <div>
-                        <strong>
-                          {ev.holiday} {ev.year}
-                        </strong>
-                        <span style={styles.badge}>{ev.status}</span>
-                      </div>
-                      <button
-                        onClick={() => navigate(`/xmas/events/${ev.id}/gifts`)}
-                        style={styles.smallBtn}
-                      >
-                        view gifts
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {openEvents.length === 0 && draft.length === 0 && history.length === 0 && (
+            {!user && events.length === 0 && (
               <p style={styles.muted}>
-                You are not in any events yet. Enter a room code above to join one.
+                Log in to see events and add your gifts, or join as a guest with a room code.
+              </p>
+            )}
+
+            {user && events.length === 0 && (
+              <p style={styles.muted}>
+                No events yet. Check back when an admin opens one, or join with a room code above.
               </p>
             )}
           </>
@@ -195,6 +229,18 @@ const styles = {
     marginBottom: '16px',
     color: 'var(--text)',
   },
+  form: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  field: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+    flex: '1 1 220px',
+    minWidth: 0,
+  },
   row: {
     display: 'flex',
     gap: '12px',
@@ -229,6 +275,15 @@ const styles = {
     cursor: 'pointer',
     fontSize: '13px',
   },
+  disabledBtn: {
+    padding: '6px 12px',
+    borderRadius: '4px',
+    border: '1px solid var(--border)',
+    background: 'rgba(255,255,255,0.03)',
+    color: 'var(--text-muted)',
+    cursor: 'not-allowed',
+    fontSize: '13px',
+  },
   list: {
     display: 'flex',
     flexDirection: 'column',
@@ -256,6 +311,11 @@ const styles = {
   muted: {
     color: 'var(--text-muted)',
     fontSize: '14px',
+  },
+  link: {
+    color: 'var(--accent)',
+    cursor: 'pointer',
+    textDecoration: 'underline',
   },
   error: {
     color: 'var(--error)',
