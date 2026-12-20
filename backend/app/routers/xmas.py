@@ -93,19 +93,13 @@ def create_event(
 
 @router.get("/events", response_model=List[XmasEventOut])
 def list_events(
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    # Admins see all; users see events they participate in
-    if user.is_admin:
+    # Any signed-in user can see all events; guests see none.
+    if user:
         return db.query(XmasEvent).order_by(XmasEvent.created_at.desc()).all()
-    return (
-        db.query(XmasEvent)
-        .join(XmasParticipant)
-        .filter(XmasParticipant.user_id == user.id)
-        .order_by(XmasEvent.created_at.desc())
-        .all()
-    )
+    return []
 
 
 @router.get("/events/current", response_model=XmasEventOut)
@@ -449,13 +443,14 @@ def create_gift(
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
 
-    participant = _get_participant(event_id, user.id, db)
-    if not participant and not user.is_admin:
-        raise HTTPException(status_code=403, detail="Join the event before adding gifts")
+    if not user.is_admin and event.status != 'open':
+        raise HTTPException(status_code=403, detail="Gifts can only be added while the event is open")
+
+    participant = _ensure_participant(event_id, user, db)
 
     gift = XmasGift(
         event_id=event_id,
-        from_participant_id=participant.id if participant else None,
+        from_participant_id=participant.id,
         recipient_name=data.recipient_name,
         to_display_name=data.to_display_name,
         from_display_name=data.from_display_name,
@@ -485,6 +480,10 @@ def update_gift(
     if not gift:
         raise HTTPException(status_code=404, detail="Gift not found")
 
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not user.is_admin and event and event.status not in ('open', 'running'):
+        raise HTTPException(status_code=403, detail="Cannot edit gifts once the event is closed")
+
     _require_gift_owner_or_admin(gift, event_id, user, db)
     if gift.is_opened:
         raise HTTPException(status_code=409, detail="Cannot edit an opened gift")
@@ -510,6 +509,10 @@ def delete_gift(
     )
     if not gift:
         raise HTTPException(status_code=404, detail="Gift not found")
+
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not user.is_admin and event and event.status != 'open':
+        raise HTTPException(status_code=403, detail="Gifts can only be deleted while the event is open")
 
     _require_gift_owner_or_admin(gift, event_id, user, db)
     if gift.is_opened:
@@ -729,6 +732,22 @@ def _get_participant(event_id: int, user_id: int, db: Session) -> Optional[XmasP
     )
 
 
+def _ensure_participant(event_id: int, user: User, db: Session) -> XmasParticipant:
+    participant = _get_participant(event_id, user.id, db)
+    if participant:
+        return participant
+    participant = XmasParticipant(
+        event_id=event_id,
+        user_id=user.id,
+        nickname=user.display_name or user.username,
+        is_admin=user.is_admin,
+    )
+    db.add(participant)
+    db.commit()
+    db.refresh(participant)
+    return participant
+
+
 def _get_guest_participant(event_id: int, guest_session: Optional[str], db: Session) -> Optional[XmasParticipant]:
     if not guest_session:
         return None
@@ -764,8 +783,6 @@ def _require_participant_or_admin(
 def _require_gift_owner_or_admin(gift: XmasGift, event_id: int, user: User, db: Session):
     if user.is_admin:
         return
-    participant = _get_participant(event_id, user.id, db)
-    if not participant:
-        raise HTTPException(status_code=403, detail="Not a participant in this event")
+    participant = _ensure_participant(event_id, user, db)
     if gift.from_participant_id and gift.from_participant_id != participant.id:
         raise HTTPException(status_code=403, detail="Can only edit your own gifts")

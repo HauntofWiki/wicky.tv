@@ -74,9 +74,8 @@ function isXmasDomain() {
 function XmasRootRoute() {
   const { user, loading } = useAuth()
   if (loading) return null
-  if (!user) return <Navigate to="/xmas/join" replace />
-  if (user.is_admin) return <Navigate to="/xmas/admin" replace />
-  return <Navigate to="/xmas/home" replace />
+  if (user?.is_admin) return <Navigate to="/xmas/admin" replace />
+  return <XmasHome />
 }
 
 export default function App() {
@@ -118,10 +117,10 @@ export default function App() {
           <Route path="/tags/:tag" element={<Tags />} />
           <Route path="/wedding" element={<WeddingForm />} />
           <Route path="/wedding/display" element={<WeddingDisplay />} />
-          <Route path="/xmas/events/:id/gifts" element={<ProtectedRoute><XmasGiftEntry /></ProtectedRoute>} />
+          <Route path="/xmas/events/:id/gifts" element={<XmasGiftEntry />} />
           <Route path="/xmas/admin" element={<AdminRoute><XmasAdmin /></AdminRoute>} />
           <Route path="/xmas/join" element={<XmasJoin />} />
-          <Route path="/xmas/home" element={<ProtectedRoute><XmasHome /></ProtectedRoute>} />
+          <Route path="/xmas/home" element={<XmasHome />} />
           <Route path="/xmas/display/:id" element={<XmasHost />} />
           <Route path="/xmas/dadmode" element={<XmasDadMode />} />
           {isPartyDomain() && (
