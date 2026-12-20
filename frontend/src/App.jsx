@@ -72,9 +72,8 @@ function isXmasDomain() {
 }
 
 function XmasRootRoute() {
-  const { user, loading } = useAuth()
+  const { loading } = useAuth()
   if (loading) return null
-  if (user?.is_admin) return <Navigate to="/xmas/admin" replace />
   return <XmasHome />
 }
 

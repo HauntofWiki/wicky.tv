@@ -8,17 +8,22 @@ import {
   deleteXmasGift,
   getXmasEvent,
   joinXmasEvent,
+  listXmasEvents,
   listXmasGifts,
   listXmasParticipants,
+  listUsers,
   login,
   updateXmasGift,
   uploadXmasImage,
 } from '../api'
 
 export default function XmasGiftEntry() {
-  const { id } = useParams()
+  const { id: routeId } = useParams()
   const { user, setUser } = useAuth()
   const navigate = useNavigate()
+
+  const [allEvents, setAllEvents] = useState([])
+  const [allUsers, setAllUsers] = useState([])
   const [event, setEvent] = useState(null)
   const [participants, setParticipants] = useState([])
   const [gifts, setGifts] = useState([])
@@ -26,6 +31,7 @@ export default function XmasGiftEntry() {
   const [error, setError] = useState('')
   const [autoJoining, setAutoJoining] = useState(false)
   const [uploading, setUploading] = useState(false)
+
   const [loginForm, setLoginForm] = useState({ username: '', password: '' })
   const [loggingIn, setLoggingIn] = useState(false)
 
@@ -42,12 +48,24 @@ export default function XmasGiftEntry() {
   const me = participants.find((p) => p.user_id === user?.id)
   const isAdmin = user?.is_admin
 
-  async function load() {
+  async function loadEvents() {
+    try {
+      const evs = await listXmasEvents()
+      setAllEvents(evs)
+      return evs
+    } catch (err) {
+      setError(err.message)
+      return []
+    }
+  }
+
+  async function loadEvent(eventId) {
+    if (!eventId) return
     try {
       const [ev, parts, gs] = await Promise.all([
-        getXmasEvent(id),
-        listXmasParticipants(id),
-        listXmasGifts(id),
+        getXmasEvent(eventId),
+        listXmasParticipants(eventId),
+        listXmasGifts(eventId),
       ])
       setEvent(ev)
       setParticipants(parts)
@@ -60,32 +78,62 @@ export default function XmasGiftEntry() {
   }
 
   useEffect(() => {
-    load()
-  }, [id])
+    if (!user) {
+      setLoading(false)
+      return
+    }
+    ;(async () => {
+      setLoading(true)
+      const evs = await loadEvents()
+      if (routeId) {
+        await loadEvent(Number(routeId))
+      } else if (evs.length > 0) {
+        const selected = pickDefaultEvent(evs)
+        if (selected) {
+          navigate(`/xmas/events/${selected.id}/gifts`, { replace: true })
+          return
+        }
+      }
+      setLoading(false)
+    })()
+  }, [user, routeId])
 
   useEffect(() => {
     if (!user || !event || me || isAdmin) return
     if (event.status === 'open' || event.status === 'running') {
       setAutoJoining(true)
       joinXmasEvent(event.id, user.display_name || user.username)
-        .then(() => load())
+        .then(() => loadEvent(event.id))
         .catch(() => {})
         .finally(() => setAutoJoining(false))
     }
   }, [user, event, me, isAdmin])
 
   useEffect(() => {
-    if (!form.from_display_name) {
-      setForm((f) => ({ ...f, from_display_name: user?.display_name || user?.username || me?.nickname || '' }))
+    if (allUsers.length === 0 && user) {
+      listUsers().then(setAllUsers).catch(() => {})
     }
+  }, [user])
+
+  useEffect(() => {
+    setForm((f) => ({
+      ...f,
+      from_display_name: f.from_display_name || user?.display_name || user?.username || me?.nickname || '',
+    }))
   }, [user, me])
+
+  function pickDefaultEvent(evs) {
+    const byStatus = (s) => evs.find((e) => e.status === s)
+    return byStatus('open') || byStatus('running') || byStatus('closed') || evs[0]
+  }
 
   async function handleLogin(e) {
     e.preventDefault()
     setError('')
     setLoggingIn(true)
     try {
-      const meUser = await login(loginForm.username, loginForm.password)
+      const name = loginForm.username.trim().toLowerCase()
+      const meUser = await login(name, loginForm.password)
       setUser(meUser)
     } catch (err) {
       setError(err.message || 'login failed')
@@ -101,8 +149,7 @@ export default function XmasGiftEntry() {
   function canEdit(gift) {
     if (gift.is_opened) return false
     if (isAdmin) return true
-    if (event?.status === 'open') return isOwner(gift)
-    if (event?.status === 'running') return isOwner(gift)
+    if (event?.status === 'open' || event?.status === 'running') return isOwner(gift)
     return false
   }
 
@@ -135,12 +182,13 @@ export default function XmasGiftEntry() {
     e.preventDefault()
     try {
       if (editingId) {
-        await updateXmasGift(id, editingId, form)
+        await updateXmasGift(event.id, editingId, form)
       } else {
-        await createXmasGift(id, form)
+        await createXmasGift(event.id, form)
       }
       resetForm()
-      await load()
+      await loadEvent(event.id)
+      await loadEvents()
     } catch (err) {
       setError(err.message)
     }
@@ -149,8 +197,9 @@ export default function XmasGiftEntry() {
   async function handleDelete(giftId) {
     if (!window.confirm('Delete this gift?')) return
     try {
-      await deleteXmasGift(id, giftId)
-      await load()
+      await deleteXmasGift(event.id, giftId)
+      await loadEvent(event.id)
+      await loadEvents()
     } catch (err) {
       setError(err.message)
     }
@@ -184,9 +233,7 @@ export default function XmasGiftEntry() {
 
   function fromLabel(gift) {
     if (gift.is_secret_santa) return 'Secret Santa'
-    if (gift.from_participant?.profile?.display_name) {
-      return gift.from_participant.profile.display_name
-    }
+    if (gift.from_participant?.profile?.display_name) return gift.from_participant.profile.display_name
     return gift.from_display_name
   }
 
@@ -208,6 +255,69 @@ export default function XmasGiftEntry() {
     return status
   }
 
+  function statusCardStyle(status) {
+    if (status === 'open') return { background: 'rgba(0, 200, 83, 0.12)', borderColor: 'rgba(0, 200, 83, 0.4)', color: '#69f0ae' }
+    if (status === 'running') return { background: 'rgba(255, 152, 0, 0.12)', borderColor: 'rgba(255, 152, 0, 0.4)', color: '#ffd180' }
+    if (status === 'closed') return { background: 'rgba(158, 158, 158, 0.12)', borderColor: 'rgba(158, 158, 158, 0.4)', color: '#e0e0e0' }
+    return { background: 'rgba(255, 255, 255, 0.03)', borderColor: 'var(--border)', color: 'var(--text-muted)' }
+  }
+
+  function availableGivers() {
+    return [
+      ...new Set(
+        allUsers
+          .map((u) => u.display_name || u.username)
+          .filter(Boolean)
+      ),
+    ]
+  }
+
+  const loginPage = (
+    <div style={styles.page}>
+      <NavHeader />
+      <div className="page-body" style={styles.body}>
+        <div style={styles.headerRow}>
+          <div>
+            <h1 style={styles.title}>Dobie's Xmas Proggy</h1>
+            <p style={styles.subtitle}>Gift Entry Screen</p>
+          </div>
+          <XmasGuide />
+        </div>
+        {error && <p className="error" style={styles.error}>{error}</p>}
+        <section style={styles.section}>
+          <h2 style={styles.sectionTitle}>log in</h2>
+          <form onSubmit={handleLogin} style={styles.form}>
+            <div style={styles.row}>
+              <div style={styles.field}>
+                <label>username</label>
+                <input
+                  type="text"
+                  value={loginForm.username}
+                  onChange={(e) => setLoginForm((f) => ({ ...f, username: e.target.value }))}
+                  required
+                />
+              </div>
+              <div style={styles.field}>
+                <label>pin</label>
+                <input
+                  type="password"
+                  value={loginForm.password}
+                  onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
+                  required
+                />
+              </div>
+            </div>
+            <button type="submit" disabled={loggingIn}>
+              {loggingIn ? '...' : 'log in'}
+            </button>
+          </form>
+        </section>
+      </div>
+    </div>
+  )
+
+  if (!user) return loginPage
+
   if (loading) {
     return (
       <div style={styles.page}>
@@ -217,54 +327,20 @@ export default function XmasGiftEntry() {
     )
   }
 
-  if (!user) {
+  if (!event) {
     return (
       <div style={styles.page}>
         <NavHeader />
         <div className="page-body" style={styles.body}>
           <div style={styles.headerRow}>
-            <h1 style={styles.title}>{event ? `${event.holiday} ${event.year}` : 'xmas proggy'}</h1>
+            <div>
+              <h1 style={styles.title}>Dobie's Xmas Proggy</h1>
+              <p style={styles.subtitle}>Gift Entry Screen</p>
+            </div>
             <XmasGuide />
           </div>
-          {error && <p className="error" style={styles.error}>{error}</p>}
-          <section style={styles.section}>
-            <h2 style={styles.sectionTitle}>log in to manage gifts</h2>
-            <form onSubmit={handleLogin} style={styles.form}>
-              <div style={styles.row}>
-                <div style={styles.field}>
-                  <label>username</label>
-                  <input
-                    type="text"
-                    value={loginForm.username}
-                    onChange={(e) => setLoginForm((f) => ({ ...f, username: e.target.value }))}
-                    required
-                  />
-                </div>
-                <div style={styles.field}>
-                  <label>pin</label>
-                  <input
-                    type="password"
-                    value={loginForm.password}
-                    onChange={(e) => setLoginForm((f) => ({ ...f, password: e.target.value }))}
-                    required
-                  />
-                </div>
-              </div>
-              <button type="submit" disabled={loggingIn}>
-                {loggingIn ? '...' : 'log in'}
-              </button>
-            </form>
-          </section>
+          <p style={styles.muted}>no events available.</p>
         </div>
-      </div>
-    )
-  }
-
-  if (!event) {
-    return (
-      <div style={styles.page}>
-        <NavHeader />
-        <p style={styles.muted}>event not found.</p>
       </div>
     )
   }
@@ -279,18 +355,45 @@ export default function XmasGiftEntry() {
       <NavHeader />
       <div className="page-body" style={styles.body}>
         <div style={styles.headerRow}>
-          <h1 style={styles.title}>{event.holiday} {event.year}</h1>
+          <div>
+            <h1 style={styles.title}>Dobie's Xmas Proggy</h1>
+            <p style={styles.subtitle}>Gift Entry Screen</p>
+          </div>
           <XmasGuide />
         </div>
-        <p style={styles.muted}>
-          status: <strong>{statusLabel(event.status)}</strong>
-          {me && <> · participating as <strong>{me.nickname}</strong></>}
-        </p>
-        {autoJoining && <p style={styles.muted}>joining event...</p>}
 
         {error && <p className="error" style={styles.error}>{error}</p>}
 
-        {isReadOnly && <p style={styles.banner}>this event is complete — gifts are view-only.</p>}
+        <div style={styles.eventBar}>
+          <div style={styles.field}>
+            <label>event</label>
+            <select
+              value={event.id}
+              onChange={(e) => navigate(`/xmas/events/${e.target.value}/gifts`)}
+              style={styles.select}
+            >
+              {allEvents.map((ev) => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.holiday} {ev.year} ({statusLabel(ev.status)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div style={{ ...styles.statusCard, ...statusCardStyle(event.status) }}>
+            {statusLabel(event.status)}
+          </div>
+        </div>
+
+        <div style={styles.giverBar}>
+          <strong>Giver:</strong>{' '}
+          {me?.profile?.display_name || me?.nickname || user.display_name || user.username}
+        </div>
+
+        {autoJoining && <p style={styles.muted}>joining event...</p>}
+
+        {isReadOnly && (
+          <p style={styles.banner}>this event is complete — gifts are view-only.</p>
+        )}
         {isInProgress && (
           <p style={styles.banner}>the party is in progress — you can edit your gift details, but can't add or remove gifts.</p>
         )}
@@ -330,8 +433,14 @@ export default function XmasGiftEntry() {
                     value={form.from_display_name}
                     onChange={(e) => setForm({ ...form, from_display_name: e.target.value })}
                     placeholder={user?.display_name || user?.username}
+                    list="giver-list"
                     required
                   />
+                  <datalist id="giver-list">
+                    {availableGivers().map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
                 </div>
               </div>
 
@@ -401,9 +510,7 @@ export default function XmasGiftEntry() {
             <ul style={styles.list}>
               {myGifts.map((gift) => (
                 <li key={gift.id} style={styles.card}>
-                  {gift.image_url && (
-                    <img src={gift.image_url} alt="" style={styles.cardThumb} />
-                  )}
+                  {gift.image_url && <img src={gift.image_url} alt="" style={styles.cardThumb} />}
                   <div style={styles.cardBody}>
                     <div>
                       <strong>{gift.to_display_name}</strong>{' '}
@@ -416,10 +523,11 @@ export default function XmasGiftEntry() {
                     <div style={styles.muted}>{gift.description}</div>
                     <div style={styles.tags}>
                       {gift.is_secret_santa && <span style={styles.tagPurple}>secret santa</span>}
-                      {gift.is_opened && (
+                      {gift.is_opened ? (
                         <span style={styles.tagGray}>opened #{gift.opened_order}</span>
+                      ) : (
+                        <span style={styles.tagGreen}>unopened</span>
                       )}
-                      <span style={styles.tagGray}>{statusLabel(event.status)}</span>
                     </div>
                   </div>
                   {!gift.is_opened && (canEdit(gift) || canDelete(gift)) && (
@@ -451,45 +559,52 @@ export default function XmasGiftEntry() {
 }
 
 const styles = {
-  page: {
-    minHeight: '100vh',
-  },
-  body: {
-    maxWidth: '720px',
-    margin: '0 auto',
-    padding: '24px',
-  },
-  box: {
-    maxWidth: '420px',
-    margin: '40px auto',
-    padding: '32px',
-    background: 'var(--surface)',
-    border: '1px solid var(--border)',
-    borderRadius: '6px',
-  },
-  title: {
-    fontSize: '24px',
-    marginBottom: '12px',
-    color: 'var(--accent)',
-  },
+  page: { minHeight: '100vh' },
+  body: { maxWidth: '760px', margin: '0 auto', padding: '24px' },
+  title: { fontSize: '24px', margin: 0, color: 'var(--accent)' },
+  subtitle: { fontSize: '13px', color: 'var(--text-muted)', margin: '4px 0 0' },
   headerRow: {
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: '12px',
-    marginBottom: '12px',
-  },
-  sectionTitle: {
-    fontSize: '16px',
     marginBottom: '16px',
-    color: 'var(--text)',
   },
+  sectionTitle: { fontSize: '16px', marginBottom: '16px', color: 'var(--text)' },
   section: {
     background: 'var(--surface)',
     border: '1px solid var(--border)',
     borderRadius: '6px',
     padding: '20px',
     marginBottom: '24px',
+  },
+  eventBar: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: '12px',
+    marginBottom: '12px',
+  },
+  field: { display: 'flex', flexDirection: 'column', gap: '4px', flex: '1 1 220px', minWidth: 0 },
+  select: {
+    padding: '10px',
+    borderRadius: '4px',
+    border: '1px solid var(--border)',
+    background: 'var(--bg)',
+    color: 'var(--text)',
+    fontSize: '14px',
+  },
+  statusCard: {
+    padding: '10px 16px',
+    borderRadius: '6px',
+    border: '1px solid',
+    fontWeight: 700,
+    textTransform: 'uppercase',
+    fontSize: '13px',
+  },
+  giverBar: {
+    marginBottom: '20px',
+    fontSize: '14px',
   },
   banner: {
     padding: '12px 16px',
@@ -499,133 +614,27 @@ const styles = {
     color: 'var(--text)',
     marginBottom: '20px',
   },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-  },
-  field: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-    flex: '1 1 220px',
-    minWidth: 0,
-  },
-  row: {
-    display: 'flex',
-    gap: '12px',
-    flexWrap: 'wrap',
-  },
-  checkRow: {
-    display: 'flex',
-    alignItems: 'flex-start',
-    gap: '10px',
-    fontSize: '14px',
-    cursor: 'pointer',
-  },
-  checkBox: {
-    flexShrink: 0,
-    width: '18px',
-    height: '18px',
-    marginTop: '2px',
-  },
-  checkLabel: {
-    lineHeight: 1.4,
-  },
-  optional: {
-    color: 'var(--text-muted)',
-    fontWeight: 'normal',
-  },
-  muted: {
-    color: 'var(--text-muted)',
-    fontSize: '14px',
-    marginBottom: '16px',
-  },
-  mutedInline: {
-    color: 'var(--text-muted)',
-  },
-  profileSub: {
-    fontSize: '12px',
-    color: 'var(--text-muted)',
-    marginBottom: '4px',
-  },
-  error: {
-    marginBottom: '16px',
-  },
-  thumbRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-  },
-  thumb: {
-    width: '80px',
-    height: '80px',
-    objectFit: 'cover',
-    borderRadius: '4px',
-  },
-  textBtn: {
-    background: 'transparent',
-    border: 'none',
-    color: 'var(--text-muted)',
-    cursor: 'pointer',
-    fontSize: '13px',
-    padding: 0,
-  },
-  secondaryBtn: {
-    background: 'transparent',
-    border: '1px solid var(--border)',
-    color: 'var(--text)',
-  },
-  list: {
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '16px',
-  },
-  card: {
-    display: 'flex',
-    gap: '16px',
-    padding: '16px',
-    background: 'var(--bg)',
-    border: '1px solid var(--border)',
-    borderRadius: '6px',
-  },
-  cardThumb: {
-    width: '80px',
-    height: '80px',
-    objectFit: 'cover',
-    borderRadius: '4px',
-    flexShrink: 0,
-  },
-  cardBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  cardActions: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-  },
-  tags: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-    marginTop: '8px',
-  },
-  tagPurple: {
-    background: 'rgba(200, 120, 255, 0.15)',
-    color: '#d8aaff',
-    padding: '2px 8px',
-    borderRadius: '12px',
-    fontSize: '12px',
-  },
-  tagGray: {
-    background: 'rgba(255,255,255,0.08)',
-    color: 'var(--text-muted)',
-    padding: '2px 8px',
-    borderRadius: '12px',
-    fontSize: '12px',
-  },
+  form: { display: 'flex', flexDirection: 'column', gap: '12px' },
+  row: { display: 'flex', gap: '12px', flexWrap: 'wrap' },
+  checkRow: { display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '14px', cursor: 'pointer' },
+  checkBox: { flexShrink: 0, width: '18px', height: '18px', marginTop: '2px' },
+  checkLabel: { lineHeight: 1.4 },
+  optional: { color: 'var(--text-muted)', fontWeight: 'normal' },
+  muted: { color: 'var(--text-muted)', fontSize: '14px', marginBottom: '16px' },
+  mutedInline: { color: 'var(--text-muted)' },
+  profileSub: { fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' },
+  error: { marginBottom: '16px' },
+  thumbRow: { display: 'flex', alignItems: 'center', gap: '12px' },
+  thumb: { width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px' },
+  textBtn: { background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '13px', padding: 0 },
+  secondaryBtn: { background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)' },
+  list: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '16px' },
+  card: { display: 'flex', gap: '16px', padding: '16px', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: '6px' },
+  cardThumb: { width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px', flexShrink: 0 },
+  cardBody: { flex: 1, minWidth: 0 },
+  cardActions: { display: 'flex', flexDirection: 'column', gap: '8px' },
+  tags: { display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '8px' },
+  tagPurple: { background: 'rgba(200, 120, 255, 0.15)', color: '#d8aaff', padding: '2px 8px', borderRadius: '12px', fontSize: '12px' },
+  tagGreen: { background: 'rgba(0, 200, 83, 0.12)', color: '#69f0ae', padding: '2px 8px', borderRadius: '12px', fontSize: '12px' },
+  tagGray: { background: 'rgba(255,255,255,0.08)', color: 'var(--text-muted)', padding: '2px 8px', borderRadius: '12px', fontSize: '12px' },
 }
