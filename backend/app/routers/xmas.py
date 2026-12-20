@@ -172,6 +172,10 @@ def update_event(
         if data.status not in allowed:
             raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {allowed}")
         event.status = data.status
+        if data.status == 'running':
+            # Re-seed lottery tickets when the party starts so the pool matches
+            # the current list of unopened gifts.
+            seed_lottery_tickets(db, event)
     if data.room_code is not None:
         event.room_code = data.room_code.strip().upper()
     if data.sound_url is not None:

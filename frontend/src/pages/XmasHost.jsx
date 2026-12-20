@@ -181,8 +181,7 @@ export default function XmasHost() {
           setDisplayText(latestGift.to_display_name)
           setDisplaySub(
             `${latestGift.recipient_name}` +
-              (latestGift.is_secret_santa ? ' · Secret Santa gift' : ` · from ${latestGift.from_display_name}`) +
-              (latestGift.description ? ` · ${latestGift.description}` : '')
+              (latestGift.is_secret_santa ? ' · Secret Santa gift' : '')
           )
         }
       }
@@ -364,6 +363,20 @@ export default function XmasHost() {
               </div>
             ))}
           </div>
+          {event.room_code && (
+            <div style={styles.qrWrap}>
+              <div style={styles.qrLabel}>join at proggy.wicky.tv</div>
+              <div style={styles.qrCode}>
+                <QRCodeSVG
+                  value={`https://proggy.wicky.tv/?room=${encodeURIComponent(event.room_code)}`}
+                  size={140}
+                  bgColor="#ffffff"
+                  fgColor="#000000"
+                />
+              </div>
+              <div style={styles.qrRoom}>room: {event.room_code}</div>
+            </div>
+          )}
         </aside>
         <div style={styles.content}>
           <header style={styles.header}>
@@ -404,18 +417,7 @@ export default function XmasHost() {
           <XmasGuide />
           <div style={styles.meta}>
             <span style={styles.statusPill}>{statusLabel(event.status)}</span>
-            {event.room_code && (
-              <>
-                <span>room: {event.room_code}</span>
-                <QRCodeSVG
-                  value={`https://proggy.wicky.tv/?room=${encodeURIComponent(event.room_code)}`}
-                  size={48}
-                  bgColor="#ffffff"
-                  fgColor="#000000"
-                  style={styles.qr}
-                />
-              </>
-            )}
+            {event.room_code && <span>room: {event.room_code}</span>}
             <span>remaining: {remaining}</span>
             <span>opened: {draws.length}</span>
             {lottery && lottery.total > 0 && (
@@ -461,17 +463,17 @@ export default function XmasHost() {
 
         {latestGift && !rolling && event.status !== 'draft' && (
           <div style={styles.revealCard}>
-            {latestGift.description && (
-              <div style={styles.revealField}>
-                <span style={styles.revealLabel}>present</span>
-                <span style={styles.revealValue}>{latestGift.description}</span>
-              </div>
-            )}
             <div style={styles.revealField}>
-              <span style={styles.revealLabel}>giver</span>
+              <span style={styles.revealLabel}>from</span>
               <span style={styles.revealValue}>{latestGift.from_display_name}</span>
               {giverSub(latestGift) && <span style={styles.revealSub}>{giverSub(latestGift)}</span>}
             </div>
+            {latestGift.description && (
+              <div style={styles.revealField}>
+                <span style={styles.revealLabel}>present</span>
+                <span style={styles.revealDescription}>{latestGift.description}</span>
+              </div>
+            )}
             <button
               type="button"
               style={styles.imageBtn(latestGift.image_url)}
@@ -625,11 +627,32 @@ const styles = {
     color: '#ffb000',
     fontWeight: 700,
   },
-  qr: {
-    display: 'block',
-    borderRadius: '4px',
-    padding: '2px',
+  qrWrap: {
+    marginTop: '24px',
+    padding: '16px',
+    background: 'rgba(255,255,255,0.05)',
+    borderRadius: '10px',
+    border: '1px solid rgba(255,255,255,0.1)',
+    textAlign: 'center',
+  },
+  qrLabel: {
+    fontSize: '12px',
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+    color: '#ffb000',
+    marginBottom: '10px',
+  },
+  qrCode: {
+    display: 'inline-flex',
+    padding: '8px',
     background: '#fff',
+    borderRadius: '8px',
+  },
+  qrRoom: {
+    marginTop: '8px',
+    fontSize: '14px',
+    color: 'rgba(255,255,255,0.7)',
+    letterSpacing: '1px',
   },
   headerActions: {
     display: 'flex',
@@ -733,6 +756,11 @@ const styles = {
   revealSub: {
     fontSize: '14px',
     color: 'rgba(255,255,255,0.5)',
+  },
+  revealDescription: {
+    fontSize: 'clamp(18px, 3vw, 32px)',
+    color: '#fff',
+    lineHeight: 1.35,
   },
   imageBtn: (hasImage) => ({
     alignSelf: 'flex-start',
