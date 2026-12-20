@@ -49,7 +49,8 @@ export default function Login() {
     setError(null)
     setLoading(true)
     try {
-      const user = await login(username, password)
+      const name = isXmasDomain() ? username.toLowerCase() : username
+      const user = await login(name, password)
       setUser(user)
       navigate(postLoginPath())
     } catch (err) {
