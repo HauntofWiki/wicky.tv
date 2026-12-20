@@ -42,6 +42,7 @@ class XmasParticipant(Base):
     is_admin = Column(Boolean, default=False, nullable=False)
     is_guest = Column(Boolean, default=False, nullable=False)
     guest_session = Column(String(64), nullable=True, index=True)
+    status_message = Column(String(60), nullable=True)
     joined_at = Column(DateTime, default=datetime.utcnow)
 
     event = relationship("XmasEvent", back_populates="participants")

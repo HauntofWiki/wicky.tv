@@ -322,7 +322,20 @@ export default function XmasHost() {
     <>
       <NavHeader />
       <div style={styles.screen}>
-        <header style={styles.header}>
+        <aside style={styles.sidebar}>
+          <h2 style={styles.sidebarTitle}>in the lobby</h2>
+          <div style={styles.sidebarList}>
+            {participants.map((p) => (
+              <div key={p.id} style={styles.sidebarCard}>
+                <div style={styles.sidebarName}>{p.profile?.display_name || p.nickname}</div>
+                {p.status_message && <div style={styles.sidebarStatus}>{p.status_message}</div>}
+                {p.profile?.title && <div style={styles.sidebarTitleSub}>{p.profile.title}</div>}
+              </div>
+            ))}
+          </div>
+        </aside>
+        <div style={styles.content}>
+          <header style={styles.header}>
         <h1 style={styles.title}>
           {event.holiday} {event.year}
         </h1>
@@ -427,15 +440,6 @@ export default function XmasHost() {
           <div style={styles.closedMsg}>EVENT CLOSED</div>
         )}
 
-        {reactions.length > 0 && (
-          <div style={styles.reactionTicker}>
-            {reactions.slice(-12).map((r, i) => (
-              <span key={`${r.id}-${i}`} style={styles.tickerEmoji} title={r.participant?.nickname || ''}>
-                {r.emoji}
-              </span>
-            ))}
-          </div>
-        )}
       </main>
 
       <footer style={styles.footer}>
@@ -453,18 +457,8 @@ export default function XmasHost() {
             })}
           </ol>
         </div>
-        <div style={styles.participants}>
-          <h3 style={styles.historyTitle}>party</h3>
-          <div style={styles.people}>
-            {participants.map((p) => (
-              <span key={p.id} style={styles.person} title={p.profile?.username ? `@${p.profile.username}` : p.nickname}>
-                {p.profile?.display_name || p.nickname}
-                {p.profile?.title && <small style={styles.personTitle}>{p.profile.title}</small>}
-              </span>
-            ))}
-          </div>
-        </div>
       </footer>
+      </div>
       <div style={styles.scanlines} aria-hidden="true" />
     </div>
     </>
@@ -477,8 +471,60 @@ const styles = {
     background: '#080a08',
     color: '#fff',
     display: 'flex',
-    flexDirection: 'column',
+    flexDirection: 'row',
     fontFamily: 'system-ui, sans-serif',
+  },
+  sidebar: {
+    width: '260px',
+    minWidth: '260px',
+    background: 'rgba(0,0,0,0.35)',
+    borderRight: '1px solid rgba(255,255,255,0.08)',
+    padding: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    overflowY: 'auto',
+  },
+  sidebarTitle: {
+    margin: 0,
+    fontSize: '18px',
+    color: '#ffb000',
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+  },
+  sidebarList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  sidebarCard: {
+    background: 'rgba(255,255,255,0.05)',
+    border: '1px solid rgba(255,255,255,0.1)',
+    borderRadius: '8px',
+    padding: '12px',
+  },
+  sidebarName: {
+    fontWeight: 700,
+    fontSize: '15px',
+    color: '#fff',
+    marginBottom: '4px',
+  },
+  sidebarStatus: {
+    fontSize: '16px',
+    color: '#baffc9',
+    lineHeight: 1.3,
+    wordBreak: 'break-word',
+  },
+  sidebarTitleSub: {
+    fontSize: '12px',
+    color: 'rgba(255,255,255,0.5)',
+    marginTop: '4px',
+  },
+  content: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
   },
   header: {
     display: 'flex',
@@ -656,37 +702,9 @@ const styles = {
     padding: '6px 12px',
     borderRadius: '4px',
   },
-  people: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-  },
-  person: {
-    background: 'rgba(255, 176, 0, 0.12)',
-    color: '#ffb000',
-    padding: '6px 12px',
-    borderRadius: '4px',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '2px',
-  },
-  personTitle: {
-    fontSize: '11px',
-    opacity: 0.8,
-    fontWeight: 'normal',
-  },
-  reactionTicker: {
-    display: 'flex',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: '12px',
-    padding: '16px 24px',
-    fontSize: '36px',
-    minHeight: '64px',
-  },
-  tickerEmoji: {
-    animation: 'pop 0.4s ease-out',
+
+  sidebarHighlight: {
+    animation: 'glow 1.5s ease-in-out infinite alternate',
   },
   center: {
     display: 'flex',

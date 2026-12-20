@@ -25,6 +25,7 @@ from app.schemas_xmas import (
     XmasParticipantCreate,
     XmasParticipantOut,
     XmasParticipantProfile,
+    XmasParticipantStatusUpdate,
     XmasDrawOut,
     XmasReactionCreate,
     XmasReactionOut,
@@ -358,6 +359,28 @@ def leave_event(
         response.delete_cookie(key=GUEST_COOKIE, domain=".wicky.tv")
 
     return {"ok": True}
+
+
+@router.patch("/events/{event_id}/participants/me/status", response_model=XmasParticipantOut)
+def update_participant_status(
+    event_id: int,
+    payload: XmasParticipantStatusUpdate,
+    request: Request,
+    user: User = Depends(get_optional_current_user),
+    db: Session = Depends(get_db),
+):
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    participant = _current_participant(event_id, user, _guest_id(request), db)
+    if not participant:
+        raise HTTPException(status_code=404, detail="Not a participant in this event")
+
+    participant.status_message = (payload.status_message or "").strip() or None
+    db.commit()
+    db.refresh(participant)
+    return _participant_out(participant)
 
 
 
