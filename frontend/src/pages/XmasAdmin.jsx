@@ -15,7 +15,7 @@ import {
   uploadXmasImage,
 } from '../api'
 
-const STATUSES = ['draft', 'open', 'running', 'closed']
+const STATUSES = ['draft', 'open', 'ready', 'running', 'closed']
 
 export default function XmasAdmin() {
   const navigate = useNavigate()

@@ -27,6 +27,7 @@ export default function XmasHome() {
         }
         const selected =
           events.find((e) => e.status === 'open') ||
+          events.find((e) => e.status === 'ready') ||
           events.find((e) => e.status === 'running') ||
           events.find((e) => e.status === 'closed') ||
           events[0]

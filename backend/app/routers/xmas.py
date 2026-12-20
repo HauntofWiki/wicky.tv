@@ -110,13 +110,20 @@ def get_current_event(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Return the current event: running first, then open, then the latest closed."""
+    """Return the current event: running, then ready, then open, then the latest closed."""
     event = (
         db.query(XmasEvent)
         .filter(XmasEvent.status == "running", XmasEvent.is_hidden == False)
         .order_by(XmasEvent.created_at.desc())
         .first()
     )
+    if not event:
+        event = (
+            db.query(XmasEvent)
+            .filter(XmasEvent.status == "ready", XmasEvent.is_hidden == False)
+            .order_by(XmasEvent.created_at.desc())
+            .first()
+        )
     if not event:
         event = (
             db.query(XmasEvent)
@@ -161,6 +168,9 @@ def update_event(
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
     if data.status is not None:
+        allowed = {'draft', 'open', 'ready', 'running', 'closed'}
+        if data.status not in allowed:
+            raise HTTPException(status_code=400, detail=f"Invalid status. Must be one of: {allowed}")
         event.status = data.status
     if data.room_code is not None:
         event.room_code = data.room_code.strip().upper()
@@ -251,8 +261,17 @@ def join_event(
             .filter(XmasParticipant.event_id == event_id, XmasParticipant.user_id == user.id)
             .first()
         )
+        # If the same browser previously joined as a guest, remove that guest record
+        # now that a real user is joining.
+        if guest_session:
+            db.query(XmasParticipant).filter(
+                XmasParticipant.event_id == event_id,
+                XmasParticipant.is_guest == True,
+                XmasParticipant.guest_session == guest_session,
+            ).delete(synchronize_session=False)
         if existing:
-            raise HTTPException(status_code=409, detail="Already joined this event")
+            db.commit()
+            return _participant_out(existing)
         nickname = data.nickname or user.display_name or user.username
         participant = XmasParticipant(
             event_id=event_id,
@@ -507,7 +526,7 @@ def update_gift(
         raise HTTPException(status_code=404, detail="Gift not found")
 
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
-    if not user.is_admin and event and event.status not in ('open', 'running'):
+    if not user.is_admin and event and event.status not in ('open', 'ready', 'running'):
         raise HTTPException(status_code=403, detail="Cannot edit gifts once the event is closed")
 
     _require_gift_owner_or_admin(gift, event_id, user, db)
@@ -565,9 +584,21 @@ def draw_gift(
 
     gift = pick_next_gift(db, event)
     if not gift:
+        # If there are no unopened gifts, close the event automatically.
+        if event.status != 'closed':
+            event.status = 'closed'
+            db.commit()
         raise HTTPException(status_code=409, detail="No unopened gifts remain")
 
     record_draw(db, event, gift)
+    remaining = (
+        db.query(XmasGift)
+        .filter(XmasGift.event_id == event_id, XmasGift.is_opened == False)
+        .count()
+    )
+    if remaining == 0:
+        event.status = 'closed'
+    db.commit()
     db.refresh(gift)
     return gift
 
