@@ -768,12 +768,9 @@ def _require_participant_or_admin(
     guest_session: Optional[str],
     db: Session,
 ):
-    if user and user.is_admin:
-        return
+    # Signed-in users can view event details/gifts without joining.
     if user:
-        participant = _get_participant(event.id, user.id, db)
-        if participant:
-            return
+        return
     guest = _get_guest_participant(event.id, guest_session, db)
     if guest:
         return
