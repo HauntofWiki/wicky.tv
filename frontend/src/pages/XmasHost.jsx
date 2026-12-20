@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom'
 import {
   drawXmasGift,
@@ -107,6 +107,7 @@ export default function XmasHost() {
   const [rolling, setRolling] = useState(false)
   const [displayText, setDisplayText] = useState('Ready to roll')
   const [displaySub, setDisplaySub] = useState('')
+  const [showImage, setShowImage] = useState(false)
   const [lottery, setLottery] = useState(null)
   const [showTicket, setShowTicket] = useState(false)
   const [events, setEvents] = useState([])
@@ -130,6 +131,26 @@ export default function XmasHost() {
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
   const ticketTimeoutRef = useRef(null)
+
+  const latestDraw = draws.length > 0 ? draws[draws.length - 1] : null
+  const latestGift = useMemo(
+    () => (latestDraw ? gifts.find((g) => g.id === latestDraw.gift_id) : null),
+    [draws, gifts]
+  )
+
+  function giverSub(gift) {
+    const profile = gift.from_participant?.profile
+    if (!profile) return null
+    const bits = []
+    if (profile.display_name && profile.display_name !== gift.from_display_name) {
+      bits.push(profile.display_name)
+    }
+    if (profile.username && profile.display_name !== profile.username) {
+      bits.push(`@${profile.username}`)
+    }
+    if (profile.title) bits.push(profile.title)
+    return bits.length > 0 ? bits.join(' · ') : null
+  }
 
   async function load() {
     const eventId = id ? Number(id) : null
@@ -418,6 +439,33 @@ export default function XmasHost() {
           {!showTicket && displaySub && <div style={styles.displaySub}>{displaySub}</div>}
         </div>
 
+        {latestGift && !rolling && event.status !== 'draft' && (
+          <div style={styles.revealCard}>
+            {latestGift.description && (
+              <div style={styles.revealField}>
+                <span style={styles.revealLabel}>present</span>
+                <span style={styles.revealValue}>{latestGift.description}</span>
+              </div>
+            )}
+            <div style={styles.revealField}>
+              <span style={styles.revealLabel}>giver</span>
+              <span style={styles.revealValue}>{latestGift.from_display_name}</span>
+              {giverSub(latestGift) && <span style={styles.revealSub}>{giverSub(latestGift)}</span>}
+            </div>
+            <button
+              type="button"
+              style={styles.imageBtn(latestGift.image_url)}
+              disabled={!latestGift.image_url}
+              onClick={() => latestGift.image_url && setShowImage((s) => !s)}
+            >
+              {showImage ? 'hide image' : 'show image'}
+            </button>
+            {showImage && latestGift.image_url && (
+              <img src={latestGift.image_url} alt="gift" style={styles.revealImage} />
+            )}
+          </div>
+        )}
+
         {!rolling && event.status === 'draft' && (
           <button style={styles.startBtn} onClick={handleStartParty}>
             START PARTY
@@ -619,6 +667,54 @@ const styles = {
     fontSize: 'clamp(18px, 3vw, 32px)',
     color: 'rgba(255,255,255,0.75)',
     minHeight: '1.3em',
+  },
+  revealCard: {
+    background: 'rgba(255,255,255,0.07)',
+    border: '1px solid rgba(255,255,255,0.12)',
+    borderRadius: '12px',
+    padding: '20px 24px',
+    marginTop: '8px',
+    marginBottom: '48px',
+    maxWidth: '720px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+    alignSelf: 'center',
+  },
+  revealField: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  revealLabel: {
+    fontSize: '12px',
+    textTransform: 'uppercase',
+    letterSpacing: '1px',
+    color: '#ffb000',
+  },
+  revealValue: {
+    fontSize: 'clamp(16px, 2.5vw, 24px)',
+    color: '#fff',
+  },
+  revealSub: {
+    fontSize: '14px',
+    color: 'rgba(255,255,255,0.5)',
+  },
+  imageBtn: (hasImage) => ({
+    alignSelf: 'flex-start',
+    background: hasImage ? 'rgba(255, 176, 0, 0.12)' : 'rgba(255,255,255,0.05)',
+    color: hasImage ? '#ffb000' : 'rgba(255,255,255,0.3)',
+    border: '1px solid rgba(255,255,255,0.12)',
+    padding: '6px 12px',
+    borderRadius: '6px',
+    fontSize: '13px',
+    cursor: hasImage ? 'pointer' : 'not-allowed',
+  }),
+  revealImage: {
+    maxWidth: '100%',
+    maxHeight: '45vh',
+    objectFit: 'contain',
+    borderRadius: '8px',
   },
   ticketBanner: {
     background: 'linear-gradient(135deg, #ffd700 0%, #ffaa00 100%)',

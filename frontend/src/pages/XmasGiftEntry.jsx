@@ -411,18 +411,18 @@ const styles = {
   form: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '16px',
+    gap: '12px',
   },
   field: {
     display: 'flex',
     flexDirection: 'column',
-    gap: '6px',
+    gap: '4px',
     flex: '1 1 220px',
     minWidth: 0,
   },
   row: {
     display: 'flex',
-    gap: '16px',
+    gap: '12px',
     flexWrap: 'wrap',
   },
   checkRow: {
