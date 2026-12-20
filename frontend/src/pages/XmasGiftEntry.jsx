@@ -363,6 +363,19 @@ export default function XmasGiftEntry() {
   return (
     <div style={styles.page}>
       <NavHeader />
+      <style>{`
+        .xmas-gift-form input:not([type='checkbox']), .xmas-gift-form textarea, .xmas-gift-form select {
+          padding: 5px 10px;
+          margin: 0;
+        }
+        .xmas-gift-form input[type='file'] {
+          padding: 4px 0;
+        }
+        .xmas-gift-form label {
+          margin: 0 0 2px;
+          font-size: 13px;
+        }
+      `}</style>
       <div className="page-body" style={styles.body}>
         <div style={styles.headerRow}>
           <div>
@@ -414,38 +427,38 @@ export default function XmasGiftEntry() {
         {canCreate && (
           <section style={styles.section}>
             <h2 style={styles.sectionTitle}>{editingId ? 'edit gift' : 'add a gift'}</h2>
-            <form onSubmit={handleSubmit} style={styles.form}>
-              <div style={styles.field}>
-                <label>recipient name (real / formal)</label>
-                <input
-                  type="text"
-                  value={form.recipient_name}
-                  onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
-                  onFocus={() => setRecipientFocus(true)}
-                  onBlur={() => setTimeout(() => setRecipientFocus(false), 150)}
-                  placeholder="e.g., Mom"
-                  required
-                />
-                {recipientFocus && form.recipient_name.length >= 2 && (
-                  <div style={styles.suggestions}>
-                    {matchingRecipientNames(form.recipient_name).map((name) => (
-                      <button
-                        key={name}
-                        type="button"
-                        style={styles.suggestion}
-                        onMouseDown={(e) => {
-                          e.preventDefault()
-                          setForm({ ...form, recipient_name: name })
-                          setRecipientFocus(false)
-                        }}
-                      >
-                        {name}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+            <form onSubmit={handleSubmit} className="xmas-gift-form" style={styles.form}>
               <div style={styles.row}>
+                <div style={styles.field}>
+                  <label>recipient name (real / formal)</label>
+                  <input
+                    type="text"
+                    value={form.recipient_name}
+                    onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
+                    onFocus={() => setRecipientFocus(true)}
+                    onBlur={() => setTimeout(() => setRecipientFocus(false), 150)}
+                    placeholder="e.g., Mom"
+                    required
+                  />
+                  {recipientFocus && form.recipient_name.length >= 2 && (
+                    <div style={styles.suggestions}>
+                      {matchingRecipientNames(form.recipient_name).map((name) => (
+                        <button
+                          key={name}
+                          type="button"
+                          style={styles.suggestion}
+                          onMouseDown={(e) => {
+                            e.preventDefault()
+                            setForm({ ...form, recipient_name: name })
+                            setRecipientFocus(false)
+                          }}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 <div style={styles.field}>
                   <label>recipient display name / nickname</label>
                   <input
@@ -456,6 +469,9 @@ export default function XmasGiftEntry() {
                     required
                   />
                 </div>
+              </div>
+
+              <div style={styles.row}>
                 <div style={styles.field}>
                   <label>giver display name</label>
                   <input
@@ -466,51 +482,53 @@ export default function XmasGiftEntry() {
                     required
                   />
                 </div>
-              </div>
-
-              <div style={styles.field}>
-                <label>description</label>
-                <input
-                  type="text"
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="e.g., Medium rectangular stripes"
-                />
-              </div>
-
-              <div style={styles.field}>
-                <label>photo <span style={styles.optional}>(optional)</span></label>
-                {form.image_url ? (
-                  <div style={styles.thumbRow}>
-                    <img src={form.image_url} alt="Gift" style={styles.thumb} />
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, image_url: '' })}
-                      style={styles.textBtn}
-                    >
-                      remove
-                    </button>
-                  </div>
-                ) : (
+                <div style={styles.field}>
+                  <label>description</label>
                   <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileChange}
-                    disabled={uploading}
+                    type="text"
+                    value={form.description}
+                    onChange={(e) => setForm({ ...form, description: e.target.value })}
+                    placeholder="e.g., Medium rectangular stripes"
                   />
-                )}
-                {uploading && <span style={styles.muted}>uploading...</span>}
+                </div>
               </div>
 
-              <label style={styles.checkRow}>
-                <input
-                  style={styles.checkBox}
-                  type="checkbox"
-                  checked={form.is_secret_santa}
-                  onChange={(e) => setForm({ ...form, is_secret_santa: e.target.checked })}
-                />
-                <span style={styles.checkLabel}>secret santa — hide giver on reveal</span>
-              </label>
+              <div style={styles.row}>
+                <div style={styles.field}>
+                  <label>photo <span style={styles.optional}>(optional)</span></label>
+                  {form.image_url ? (
+                    <div style={styles.thumbRow}>
+                      <img src={form.image_url} alt="Gift" style={styles.thumb} />
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, image_url: '' })}
+                        style={styles.textBtn}
+                      >
+                        remove
+                      </button>
+                    </div>
+                  ) : (
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileChange}
+                      disabled={uploading}
+                    />
+                  )}
+                  {uploading && <span style={styles.muted}>uploading...</span>}
+                </div>
+                <div style={{ ...styles.field, justifyContent: 'flex-end' }}>
+                  <label style={styles.checkRow}>
+                    <input
+                      style={styles.checkBox}
+                      type="checkbox"
+                      checked={form.is_secret_santa}
+                      onChange={(e) => setForm({ ...form, is_secret_santa: e.target.checked })}
+                    />
+                    <span style={styles.checkLabel}>secret santa — hide giver on reveal</span>
+                  </label>
+                </div>
+              </div>
 
               <div style={styles.row}>
                 <button type="submit" disabled={uploading}>
@@ -584,7 +602,7 @@ export default function XmasGiftEntry() {
 
 const styles = {
   page: { minHeight: '100vh' },
-  body: { maxWidth: '760px', margin: '0 auto', padding: '24px' },
+  body: { maxWidth: '760px', margin: '0 auto', padding: '16px' },
   title: { fontSize: '24px', margin: 0, color: 'var(--accent)' },
   subtitle: { fontSize: '13px', color: 'var(--text-muted)', margin: '4px 0 0' },
   headerRow: {
@@ -592,15 +610,15 @@ const styles = {
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: '12px',
-    marginBottom: '16px',
+    marginBottom: '10px',
   },
-  sectionTitle: { fontSize: '16px', marginBottom: '16px', color: 'var(--text)' },
+  sectionTitle: { fontSize: '16px', margin: '0 0 8px', color: 'var(--text)' },
   section: {
     background: 'var(--surface)',
     border: '1px solid var(--border)',
     borderRadius: '6px',
-    padding: '10px',
-    marginBottom: '12px',
+    padding: '8px',
+    marginBottom: '8px',
   },
   eventBar: {
     display: 'flex',
@@ -609,7 +627,7 @@ const styles = {
     gap: '12px',
     marginBottom: '12px',
   },
-  field: { display: 'flex', flexDirection: 'column', gap: '1px', flex: '1 1 220px', minWidth: 0 },
+  field: { display: 'flex', flexDirection: 'column', gap: 0, flex: '1 1 220px', minWidth: 0 },
   select: {
     padding: '10px',
     borderRadius: '4px',
@@ -627,20 +645,20 @@ const styles = {
     fontSize: '13px',
   },
   giverBar: {
-    marginBottom: '8px',
+    marginBottom: '6px',
     fontSize: '14px',
   },
   banner: {
-    padding: '8px 12px',
+    padding: '6px 10px',
     background: 'rgba(255, 176, 0, 0.08)',
     border: '1px solid rgba(255, 176, 0, 0.2)',
     borderRadius: '6px',
     color: 'var(--text)',
-    marginBottom: '8px',
+    marginBottom: '6px',
     fontSize: '14px',
   },
-  form: { display: 'flex', flexDirection: 'column', gap: '4px' },
-  row: { display: 'flex', gap: '6px', flexWrap: 'wrap' },
+  form: { display: 'flex', flexDirection: 'column', gap: 0 },
+  row: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'flex-start' },
   checkRow: { display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '14px', cursor: 'pointer' },
   checkBox: { flexShrink: 0, width: '18px', height: '18px', marginTop: '2px' },
   checkLabel: { lineHeight: 1.4 },
@@ -668,8 +686,8 @@ const styles = {
   },
   profileSub: { fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' },
   error: { marginBottom: '16px' },
-  thumbRow: { display: 'flex', alignItems: 'center', gap: '12px' },
-  thumb: { width: '80px', height: '80px', objectFit: 'cover', borderRadius: '4px' },
+  thumbRow: { display: 'flex', alignItems: 'center', gap: '8px' },
+  thumb: { width: '48px', height: '48px', objectFit: 'cover', borderRadius: '4px' },
   textBtn: { background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '13px', padding: 0 },
   secondaryBtn: { background: 'transparent', border: '1px solid var(--border)', color: 'var(--text)' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '16px' },
