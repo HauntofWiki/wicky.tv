@@ -179,10 +179,7 @@ export default function XmasHost() {
         const latestGift = state.gifts.find((g) => g.id === latestDraw.gift_id)
         if (latestGift) {
           setDisplayText(latestGift.to_display_name)
-          setDisplaySub(
-            `${latestGift.recipient_name}` +
-              (latestGift.is_secret_santa ? ' · Secret Santa gift' : '')
-          )
+          setDisplaySub('')
         }
       }
     } catch (err) {
@@ -271,17 +268,13 @@ export default function XmasHost() {
     tickRef.current = setInterval(() => {
       const randomGift = tickPool[Math.floor(Math.random() * tickPool.length)]
       setDisplayText(randomGift?.to_display_name || '???')
-      setDisplaySub(randomGift?.recipient_name || '')
+      setDisplaySub('')
     }, TICK_MS)
 
     setTimeout(() => {
       clearInterval(tickRef.current)
       setDisplayText(drawnGift.to_display_name)
-      setDisplaySub(
-        `${drawnGift.recipient_name}` +
-          (drawnGift.is_secret_santa ? ' · Secret Santa gift' : ` · from ${drawnGift.from_display_name}`) +
-          (drawnGift.description ? ` · ${drawnGift.description}` : '')
-      )
+      setDisplaySub('')
 
       const wonTicket = Boolean(drawnGift.lottery_ticket_id)
       if (wonTicket) {
@@ -458,19 +451,27 @@ export default function XmasHost() {
             </div>
           )}
           {!showTicket && <div style={styles.displayText}>{displayText}</div>}
-          {!showTicket && displaySub && <div style={styles.displaySub}>{displaySub}</div>}
+          
         </div>
 
         {latestGift && !rolling && event.status !== 'draft' && (
           <div style={styles.revealCard}>
             <div style={styles.revealField}>
+              <span style={styles.revealLabel}>for</span>
+              <span style={styles.revealValue}>{latestGift.recipient_name}</span>
+            </div>
+            <div style={styles.revealField}>
               <span style={styles.revealLabel}>from</span>
-              <span style={styles.revealValue}>{latestGift.from_display_name}</span>
-              {giverSub(latestGift) && <span style={styles.revealSub}>{giverSub(latestGift)}</span>}
+              <div style={styles.giverLine}>
+                <span style={styles.revealValue}>{latestGift.is_secret_santa ? 'Secret Santa' : latestGift.from_display_name}</span>
+                {!latestGift.is_secret_santa && giverSub(latestGift) && (
+                  <span style={styles.revealSub}>{giverSub(latestGift)}</span>
+                )}
+              </div>
             </div>
             {latestGift.description && (
               <div style={styles.revealField}>
-                <span style={styles.revealLabel}>present</span>
+                <span style={styles.revealLabel}>Description:</span>
                 <span style={styles.revealDescription}>{latestGift.description}</span>
               </div>
             )}
@@ -719,24 +720,22 @@ const styles = {
     minHeight: '1.2em',
     color: '#fff8e7',
   },
-  displaySub: {
-    marginTop: '20px',
-    fontSize: 'clamp(18px, 3vw, 32px)',
-    color: 'rgba(255,255,255,0.75)',
-    minHeight: '1.3em',
-  },
+
   revealCard: {
     background: 'rgba(255,255,255,0.07)',
     border: '1px solid rgba(255,255,255,0.12)',
     borderRadius: '12px',
-    padding: '20px 24px',
-    marginTop: '8px',
+    padding: '24px 28px',
+    marginTop: '16px',
     marginBottom: '48px',
-    maxWidth: '720px',
+    maxWidth: '760px',
+    width: '100%',
     display: 'flex',
     flexDirection: 'column',
-    gap: '12px',
+    gap: '16px',
     alignSelf: 'center',
+    textAlign: 'left',
+    alignItems: 'flex-start',
   },
   revealField: {
     display: 'flex',
@@ -754,13 +753,19 @@ const styles = {
     color: '#fff',
   },
   revealSub: {
-    fontSize: '14px',
-    color: 'rgba(255,255,255,0.5)',
+    fontSize: 'clamp(14px, 2vw, 18px)',
+    color: 'rgba(255,255,255,0.6)',
   },
   revealDescription: {
-    fontSize: 'clamp(18px, 3vw, 32px)',
+    fontSize: 'clamp(18px, 3vw, 30px)',
     color: '#fff',
     lineHeight: 1.35,
+  },
+  giverLine: {
+    display: 'flex',
+    alignItems: 'baseline',
+    gap: '10px',
+    flexWrap: 'wrap',
   },
   imageBtn: (hasImage) => ({
     alignSelf: 'flex-start',
