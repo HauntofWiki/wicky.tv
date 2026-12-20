@@ -44,6 +44,7 @@ export default function XmasGiftEntry() {
     is_secret_santa: false,
   })
   const [editingId, setEditingId] = useState(null)
+  const [recipientFocus, setRecipientFocus] = useState(false)
 
   const me = participants.find((p) => p.user_id === user?.id)
   const isAdmin = user?.is_admin
@@ -149,7 +150,7 @@ export default function XmasGiftEntry() {
   function canEdit(gift) {
     if (gift.is_opened) return false
     if (isAdmin) return true
-    if (event?.status === 'open' || event?.status === 'running') return isOwner(gift)
+    if (event?.status === 'open' || event?.status === 'ready' || event?.status === 'running') return isOwner(gift)
     return false
   }
 
@@ -250,6 +251,7 @@ export default function XmasGiftEntry() {
   }
 
   function statusLabel(status) {
+    if (status === 'ready') return 'ready'
     if (status === 'running') return 'in progress'
     if (status === 'closed') return 'complete'
     return status
@@ -257,7 +259,8 @@ export default function XmasGiftEntry() {
 
   function statusCardStyle(status) {
     if (status === 'open') return { background: 'rgba(0, 200, 83, 0.12)', borderColor: 'rgba(0, 200, 83, 0.4)', color: '#69f0ae' }
-    if (status === 'running') return { background: 'rgba(255, 152, 0, 0.12)', borderColor: 'rgba(255, 152, 0, 0.4)', color: '#ffd180' }
+    if (status === 'ready') return { background: 'rgba(255, 152, 0, 0.12)', borderColor: 'rgba(255, 152, 0, 0.4)', color: '#ffd180' }
+    if (status === 'running') return { background: 'rgba(3, 169, 244, 0.12)', borderColor: 'rgba(3, 169, 244, 0.4)', color: '#80d8ff' }
     if (status === 'closed') return { background: 'rgba(158, 158, 158, 0.12)', borderColor: 'rgba(158, 158, 158, 0.4)', color: '#e0e0e0' }
     return { background: 'rgba(255, 255, 255, 0.03)', borderColor: 'var(--border)', color: 'var(--text-muted)' }
   }
@@ -269,6 +272,14 @@ export default function XmasGiftEntry() {
       names.add(u.username)
     })
     return Array.from(names).sort()
+  }
+
+  function matchingRecipientNames(query = '') {
+    const q = query.toLowerCase()
+    if (q.length < 2) return []
+    return availableRecipientNames()
+      .filter((n) => n.toLowerCase().includes(q))
+      .slice(0, 8)
   }
 
   const loginPage = (
@@ -410,15 +421,29 @@ export default function XmasGiftEntry() {
                   type="text"
                   value={form.recipient_name}
                   onChange={(e) => setForm({ ...form, recipient_name: e.target.value })}
+                  onFocus={() => setRecipientFocus(true)}
+                  onBlur={() => setTimeout(() => setRecipientFocus(false), 150)}
                   placeholder="e.g., Mom"
-                  list="recipient-list"
                   required
                 />
-                <datalist id="recipient-list">
-                  {availableRecipientNames().map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
+                {recipientFocus && form.recipient_name.length >= 2 && (
+                  <div style={styles.suggestions}>
+                    {matchingRecipientNames(form.recipient_name).map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        style={styles.suggestion}
+                        onMouseDown={(e) => {
+                          e.preventDefault()
+                          setForm({ ...form, recipient_name: name })
+                          setRecipientFocus(false)
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div style={styles.row}>
                 <div style={styles.field}>
@@ -622,6 +647,25 @@ const styles = {
   optional: { color: 'var(--text-muted)', fontWeight: 'normal' },
   muted: { color: 'var(--text-muted)', fontSize: '14px', marginBottom: '16px' },
   mutedInline: { color: 'var(--text-muted)' },
+  suggestions: {
+    display: 'flex',
+    flexDirection: 'column',
+    marginTop: '4px',
+    border: '1px solid var(--border)',
+    borderRadius: '4px',
+    background: 'var(--bg)',
+    overflow: 'hidden',
+  },
+  suggestion: {
+    background: 'transparent',
+    border: 'none',
+    borderBottom: '1px solid var(--border)',
+    color: 'var(--text)',
+    cursor: 'pointer',
+    padding: '6px 10px',
+    textAlign: 'left',
+    fontSize: '14px',
+  },
   profileSub: { fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px' },
   error: { marginBottom: '16px' },
   thumbRow: { display: 'flex', alignItems: 'center', gap: '12px' },

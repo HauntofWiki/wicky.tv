@@ -7,6 +7,7 @@ import {
   listXmasEvents,
   updateXmasEvent,
 } from '../api'
+import { QRCodeSVG } from 'qrcode.react'
 import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
 
@@ -228,13 +229,20 @@ export default function XmasHost() {
   }
 
   async function handleStartParty() {
-    if (!eventIdRef.current) return
+    if (!eventIdRef.current || !event) return
     try {
-      await updateXmasEvent(eventIdRef.current, { status: 'running' })
+      const nextStatus = event.status === 'ready' ? 'running' : 'ready'
+      await updateXmasEvent(eventIdRef.current, { status: nextStatus })
       await load()
     } catch (err) {
       setError(err.message)
     }
+  }
+
+  function statusLabel(status) {
+    if (status === 'running') return 'in progress'
+    if (status === 'closed') return 'complete'
+    return status
   }
 
   async function handleRoll() {
@@ -395,13 +403,25 @@ export default function XmasHost() {
           </button>
           <XmasGuide />
           <div style={styles.meta}>
-          {event.room_code && <span>room: {event.room_code}</span>}
-          <span>remaining: {remaining}</span>
-          <span>opened: {draws.length}</span>
-          {lottery && lottery.total > 0 && (
-            <span>🎫 {lottery.awarded}/{lottery.total}</span>
-          )}
-        </div>
+            <span style={styles.statusPill}>{statusLabel(event.status)}</span>
+            {event.room_code && (
+              <>
+                <span>room: {event.room_code}</span>
+                <QRCodeSVG
+                  value={`https://proggy.wicky.tv/?room=${encodeURIComponent(event.room_code)}`}
+                  size={48}
+                  bgColor="#ffffff"
+                  fgColor="#000000"
+                  style={styles.qr}
+                />
+              </>
+            )}
+            <span>remaining: {remaining}</span>
+            <span>opened: {draws.length}</span>
+            {lottery && lottery.total > 0 && (
+              <span>🎫 {lottery.awarded}/{lottery.total}</span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -466,13 +486,13 @@ export default function XmasHost() {
           </div>
         )}
 
-        {!rolling && event.status === 'draft' && (
+        {!rolling && (event.status === 'draft' || event.status === 'open' || event.status === 'ready') && (
           <button style={styles.startBtn} onClick={handleStartParty}>
-            START PARTY
+            {event.status === 'ready' ? 'START PARTY' : 'LOCK IN GIFTS'}
           </button>
         )}
 
-        {!rolling && (event.status === 'running' || event.status === 'open') && (
+        {!rolling && event.status === 'running' && (
           <button
             style={{
               ...styles.rollBtn,
@@ -591,11 +611,25 @@ const styles = {
   },
   meta: {
     display: 'flex',
-    gap: '24px',
+    alignItems: 'center',
+    gap: '16px',
     fontSize: '14px',
     color: 'rgba(255,255,255,0.6)',
     textTransform: 'uppercase',
     letterSpacing: '1px',
+  },
+  statusPill: {
+    padding: '4px 10px',
+    borderRadius: '12px',
+    background: 'rgba(255, 176, 0, 0.15)',
+    color: '#ffb000',
+    fontWeight: 700,
+  },
+  qr: {
+    display: 'block',
+    borderRadius: '4px',
+    padding: '2px',
+    background: '#fff',
   },
   headerActions: {
     display: 'flex',
