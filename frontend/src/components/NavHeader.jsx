@@ -63,28 +63,30 @@ export default function NavHeader() {
                 <>
                   <a style={styles.navLink} href={xmasDomain ? 'https://proggy.wicky.tv/' : 'https://xmas.wicky.tv/'}>
                     {xmasDomain ? 'proggy' : 'xmas'}
-                  </a>
-                  <span style={styles.navLink} onClick={() => go('/settings')}>profile</span>
+                  </a>{' '}
+                  <span style={styles.navLink} onClick={() => go('/settings')}>profile</span>{' '}
                   {user.is_admin && xmasDomain && (
-                    <span style={styles.navLink} onClick={() => go('/xmas/admin')}>admin</span>
+                    <>
+                      <span style={styles.navLink} onClick={() => go('/xmas/admin')}>admin</span>{' '}
+                    </>
                   )}
                   <span style={styles.navLink} onClick={handleLogout}>disconnect</span>
                 </>
               ) : (
                 <>
-                  <span style={styles.navLink} onClick={() => go('/home')}>morioh</span>
+                  <span style={styles.navLink} onClick={() => go('/home')}>morioh</span>{' '}
                   <span style={styles.navLink} onClick={() => go('/notifications')}>
                     pings{unread > 0 && <span style={styles.badge}>{unread}</span>}
-                  </span>
-                  <span style={styles.navLink} onClick={() => go('/people')}>beings</span>
-                  <span style={styles.navLink} onClick={() => go('/tags')}>relays</span>
-                  <span style={styles.navLink} onClick={() => go(`/@${user.username}`)}>@{user.username}</span>
-                  <span style={styles.navLink} onClick={() => go('/settings')}>settings</span>
-                  <a style={styles.navLink} href="https://xmas.wicky.tv/">xmas</a>
-                  <a style={styles.navLink} href="https://proggy.wicky.tv/">proggy</a>
+                  </span>{' '}
+                  <span style={styles.navLink} onClick={() => go('/people')}>beings</span>{' '}
+                  <span style={styles.navLink} onClick={() => go('/tags')}>relays</span>{' '}
+                  <span style={styles.navLink} onClick={() => go(`/@${user.username}`)}>@{user.username}</span>{' '}
+                  <span style={styles.navLink} onClick={() => go('/settings')}>settings</span>{' '}
+                  <a style={styles.navLink} href="https://xmas.wicky.tv/">xmas</a>{' '}
+                  <a style={styles.navLink} href="https://proggy.wicky.tv/">proggy</a>{' '}
                   <span style={styles.navLink} onClick={handleLogout}>disconnect</span>
                   {user.is_admin && (
-                    <span style={styles.navLink} onClick={() => go('/admin')}>admin</span>
+                    <>{' '}<span style={styles.navLink} onClick={() => go('/admin')}>admin</span></>
                   )}
                 </>
               )}
