@@ -450,14 +450,18 @@ export default function XmasHost() {
               <div style={styles.ticketSub}>{displayText}</div>
             </div>
           )}
-          {!showTicket && <div style={styles.displayText}>{displayText}</div>}
-          
+          {!showTicket && (
+            <>
+              <div style={styles.displayLabel}>Recipient</div>
+              <div style={styles.displayText}>{displayText}</div>
+            </>
+          )}
         </div>
 
         {latestGift && !rolling && event.status !== 'draft' && (
           <div style={styles.revealCard}>
             <div style={styles.revealField}>
-              <span style={styles.revealLabel}>for</span>
+              <span style={styles.revealLabel}>to</span>
               <span style={styles.revealValue}>{latestGift.recipient_name}</span>
             </div>
             <div style={styles.revealField}>
@@ -719,6 +723,13 @@ const styles = {
     textShadow: '0 0 40px rgba(255, 176, 0, 0.35)',
     minHeight: '1.2em',
     color: '#fff8e7',
+  },
+  displayLabel: {
+    fontSize: 'clamp(16px, 2.5vw, 24px)',
+    textTransform: 'uppercase',
+    letterSpacing: '4px',
+    color: 'rgba(255, 176, 0, 0.85)',
+    marginBottom: '12px',
   },
 
   revealCard: {

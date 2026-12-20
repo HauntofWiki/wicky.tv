@@ -74,7 +74,39 @@ export default function XmasJoin() {
         startParticipantPoll(ev.id)
       } catch {
         // not already a participant, show join form
+        // if the user is signed in, auto-join using their profile name
+        if (user) {
+          await doJoin(ev.id, user.display_name || user.username)
+        }
       }
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  async function doJoin(eventId, name) {
+    setError('')
+    setLoading(true)
+    try {
+      await joinXmasEvent(eventId, name)
+    } catch (err) {
+      if (!err.message?.toLowerCase().includes('already joined')) {
+        setError(err.message)
+        setLoading(false)
+        return
+      }
+    }
+    try {
+      const [parts, me] = await Promise.all([
+        listXmasParticipants(eventId),
+        getMyXmasParticipant(eventId),
+      ])
+      setParticipants(parts)
+      setStatusMessage(me.status_message || '')
+      setJoined(true)
+      startParticipantPoll(eventId)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -84,27 +116,8 @@ export default function XmasJoin() {
 
   async function handleJoin(e) {
     e.preventDefault()
-    setError('')
-    setLoading(true)
-    try {
-      await joinXmasEvent(event.id, nickname)
-    } catch (err) {
-      if (!err.message?.toLowerCase().includes('already joined')) {
-        setError(err.message)
-        setLoading(false)
-        return
-      }
-    }
-    try {
-      const parts = await listXmasParticipants(event.id)
-      setParticipants(parts)
-      setJoined(true)
-      startParticipantPoll(event.id)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
+    if (!event) return
+    await doJoin(event.id, nickname)
   }
 
   function startParticipantPoll(eventId) {
@@ -261,15 +274,21 @@ export default function XmasJoin() {
             <p style={styles.muted}>
               found <strong>{event.holiday} {event.year}</strong>
             </p>
-            <div style={styles.field}>
-              <label>your party nickname</label>
-              <input
-                type="text"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                required
-              />
-            </div>
+            {user ? (
+              <p style={styles.muted}>
+                joining as <strong>{user.display_name || user.username}</strong>
+              </p>
+            ) : (
+              <div style={styles.field}>
+                <label>your party nickname</label>
+                <input
+                  type="text"
+                  value={nickname}
+                  onChange={(e) => setNickname(e.target.value)}
+                  required
+                />
+              </div>
+            )}
             {!user && (
               <p style={styles.muted}>
                 guests can join the lobby without an account.
