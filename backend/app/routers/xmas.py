@@ -456,6 +456,7 @@ def create_gift(
     gift = XmasGift(
         event_id=event_id,
         from_participant_id=participant.id if participant else None,
+        recipient_name=data.recipient_name,
         to_display_name=data.to_display_name,
         from_display_name=data.from_display_name,
         description=data.description,

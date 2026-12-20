@@ -158,8 +158,9 @@ export default function XmasHost() {
         if (latestGift) {
           setDisplayText(latestGift.to_display_name)
           setDisplaySub(
-            `${latestGift.is_secret_santa ? 'Secret Santa gift' : `From: ${latestGift.from_display_name}`}` +
-              (latestGift.description ? ` — ${latestGift.description}` : '')
+            `${latestGift.recipient_name}` +
+              (latestGift.is_secret_santa ? ' · Secret Santa gift' : ` · from ${latestGift.from_display_name}`) +
+              (latestGift.description ? ` · ${latestGift.description}` : '')
           )
         }
       }
@@ -242,15 +243,16 @@ export default function XmasHost() {
     tickRef.current = setInterval(() => {
       const randomGift = tickPool[Math.floor(Math.random() * tickPool.length)]
       setDisplayText(randomGift?.to_display_name || '???')
-      setDisplaySub(randomGift?.description || '')
+      setDisplaySub(randomGift?.recipient_name || '')
     }, TICK_MS)
 
     setTimeout(() => {
       clearInterval(tickRef.current)
       setDisplayText(drawnGift.to_display_name)
       setDisplaySub(
-        `${drawnGift.is_secret_santa ? 'Secret Santa gift' : `From: ${drawnGift.from_display_name}`}` +
-          (drawnGift.description ? ` — ${drawnGift.description}` : '')
+        `${drawnGift.recipient_name}` +
+          (drawnGift.is_secret_santa ? ' · Secret Santa gift' : ` · from ${drawnGift.from_display_name}`) +
+          (drawnGift.description ? ` · ${drawnGift.description}` : '')
       )
 
       const wonTicket = Boolean(drawnGift.lottery_ticket_id)
