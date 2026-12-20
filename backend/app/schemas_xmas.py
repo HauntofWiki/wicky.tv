@@ -9,10 +9,13 @@ class XmasEventCreate(BaseModel):
 
 
 class XmasEventUpdate(BaseModel):
+    holiday: Optional[str] = None
+    year: Optional[int] = None
     status: Optional[str] = None
     room_code: Optional[str] = None
     sound_url: Optional[str] = None
     lottery_total: Optional[int] = None
+    is_hidden: Optional[bool] = None
 
 
 class XmasEventOut(BaseModel):
@@ -25,6 +28,7 @@ class XmasEventOut(BaseModel):
     room_code: Optional[str]
     sound_url: Optional[str]
     lottery_total: int
+    is_hidden: bool
     created_by_user_id: int
     created_at: datetime
     updated_at: datetime

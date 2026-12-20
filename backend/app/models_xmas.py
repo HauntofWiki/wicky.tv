@@ -19,6 +19,7 @@ class XmasEvent(Base):
     room_code = Column(String(16), unique=True, index=True, nullable=True)
     sound_url = Column(String(512), nullable=True)
     lottery_total = Column(Integer, default=0, nullable=False)
+    is_hidden = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

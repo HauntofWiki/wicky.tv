@@ -96,9 +96,12 @@ def list_events(
     user: User = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
-    # Any signed-in user can see all events; guests see none.
+    # Any signed-in user can see non-hidden events; admins see all.
     if user:
-        return db.query(XmasEvent).order_by(XmasEvent.created_at.desc()).all()
+        q = db.query(XmasEvent)
+        if not user.is_admin:
+            q = q.filter(XmasEvent.is_hidden == False)
+        return q.order_by(XmasEvent.created_at.desc()).all()
     return []
 
 
@@ -166,6 +169,29 @@ def update_event(
     if data.lottery_total is not None:
         event.lottery_total = max(0, data.lottery_total)
         seed_lottery_tickets(db, event)
+    if data.holiday is not None:
+        holiday = data.holiday.strip() or event.holiday
+    else:
+        holiday = event.holiday
+    if data.year is not None:
+        year = data.year
+    else:
+        year = event.year
+    if data.is_hidden is not None:
+        event.is_hidden = data.is_hidden
+    if (holiday, year) != (event.holiday, event.year):
+        existing = db.query(XmasEvent).filter(
+            XmasEvent.id != event_id,
+            XmasEvent.holiday == holiday,
+            XmasEvent.year == year,
+        ).first()
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail=f"An event already exists for {holiday} {year}",
+            )
+        event.holiday = holiday
+        event.year = year
     db.commit()
     db.refresh(event)
     return event

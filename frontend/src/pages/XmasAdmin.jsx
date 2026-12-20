@@ -32,6 +32,9 @@ export default function XmasAdmin() {
   const [newHoliday, setNewHoliday] = useState('Christmas')
   const [newYear, setNewYear] = useState(new Date().getFullYear())
   const [roomCode, setRoomCode] = useState('')
+  const [editHoliday, setEditHoliday] = useState('')
+  const [editYear, setEditYear] = useState('')
+  const [editHidden, setEditHidden] = useState(false)
   const [soundUploading, setSoundUploading] = useState(false)
   const [lotteryTotal, setLotteryTotal] = useState(0)
 
@@ -65,6 +68,9 @@ export default function XmasAdmin() {
       setGifts(gs)
       setDraws(ds)
       setRoomCode(ev.room_code || '')
+      setEditHoliday(ev.holiday)
+      setEditYear(String(ev.year))
+      setEditHidden(ev.is_hidden)
       setLotteryTotal(ev.lottery_total || 0)
     } catch (err) {
       setError(err.message)
@@ -87,6 +93,31 @@ export default function XmasAdmin() {
     if (!event) return
     try {
       await updateXmasEvent(event.id, { status })
+      await loadEventDetail(event.id)
+      await loadEvents()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleSaveName() {
+    if (!event) return
+    try {
+      await updateXmasEvent(event.id, {
+        holiday: editHoliday.trim(),
+        year: Number(editYear),
+      })
+      await loadEventDetail(event.id)
+      await loadEvents()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function handleToggleHidden() {
+    if (!event) return
+    try {
+      await updateXmasEvent(event.id, { is_hidden: !editHidden })
       await loadEventDetail(event.id)
       await loadEvents()
     } catch (err) {
@@ -245,6 +276,7 @@ export default function XmasAdmin() {
             <div style={styles.detailHeader}>
               <h2 style={styles.sectionTitle}>
                 {event.holiday} {event.year}
+                {event.is_hidden && <span style={styles.tagHidden}>hidden</span>}
               </h2>
               <button
                 style={styles.secondaryBtn}
@@ -271,6 +303,38 @@ export default function XmasAdmin() {
                 <div style={styles.statNum}>{remainingCount}</div>
                 <div style={styles.statLabel}>remaining</div>
               </div>
+            </div>
+
+            <div style={styles.row}>
+              <div style={styles.field}>
+                <label>event name</label>
+                <input
+                  type="text"
+                  value={editHoliday}
+                  onChange={(e) => setEditHoliday(e.target.value)}
+                />
+              </div>
+              <div style={styles.field}>
+                <label>year</label>
+                <input
+                  type="number"
+                  value={editYear}
+                  onChange={(e) => setEditYear(e.target.value)}
+                />
+              </div>
+              <button type="button" onClick={handleSaveName}>
+                rename
+              </button>
+            </div>
+
+            <div style={styles.row}>
+              <button
+                type="button"
+                onClick={handleToggleHidden}
+                style={editHidden ? styles.hiddenActiveBtn : styles.statusBtn}
+              >
+                {editHidden ? 'unhide event' : 'hide event'}
+              </button>
             </div>
 
             <div style={styles.row}>
@@ -547,6 +611,21 @@ const styles = {
     border: '1px solid var(--accent)',
     color: '#000',
     textTransform: 'capitalize',
+  },
+  hiddenActiveBtn: {
+    background: 'var(--error)',
+    border: '1px solid var(--error)',
+    color: '#fff',
+    textTransform: 'capitalize',
+  },
+  tagHidden: {
+    marginLeft: '8px',
+    padding: '2px 8px',
+    background: 'rgba(239, 83, 80, 0.2)',
+    color: '#ff8a80',
+    fontSize: '12px',
+    borderRadius: '12px',
+    textTransform: 'uppercase',
   },
   drawBox: {
     marginTop: '20px',
