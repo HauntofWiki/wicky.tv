@@ -113,21 +113,21 @@ def get_current_event(
     """Return the current event: running first, then open, then the latest closed."""
     event = (
         db.query(XmasEvent)
-        .filter(XmasEvent.status == "running")
+        .filter(XmasEvent.status == "running", XmasEvent.is_hidden == False)
         .order_by(XmasEvent.created_at.desc())
         .first()
     )
     if not event:
         event = (
             db.query(XmasEvent)
-            .filter(XmasEvent.status == "open")
+            .filter(XmasEvent.status == "open", XmasEvent.is_hidden == False)
             .order_by(XmasEvent.created_at.desc())
             .first()
         )
     if not event:
         event = (
             db.query(XmasEvent)
-            .filter(XmasEvent.status == "closed")
+            .filter(XmasEvent.status == "closed", XmasEvent.is_hidden == False)
             .order_by(XmasEvent.created_at.desc())
             .first()
         )
