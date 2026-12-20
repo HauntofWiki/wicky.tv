@@ -545,7 +545,7 @@ export default function XmasGiftEntry() {
         )}
 
         <section style={styles.section}>
-          <h2 style={styles.sectionTitle}>your gifts ({myGifts.length})</h2>
+          <h2 style={styles.sectionTitle}>your gifts ({myGifts.length}) · {gifts.length} presents in this event</h2>
           {myGifts.length === 0 ? (
             <p style={styles.muted}>you haven't added any gifts yet.</p>
           ) : (
