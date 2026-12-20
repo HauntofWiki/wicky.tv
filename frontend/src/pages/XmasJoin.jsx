@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../App'
 import { getMe } from '../api'
-import { getXmasEvent, getXmasEventByRoomCode, getMyXmasParticipant, getMyAnyXmasParticipant, joinXmasEvent, leaveXmasEvent, listXmasParticipants, listXmasReactions, createXmasReaction } from '../api'
+import { getXmasEvent, getXmasEventByRoomCode, getMyXmasParticipant, getMyAnyXmasParticipant, joinXmasEvent, leaveXmasEvent, listXmasParticipants, updateXmasParticipantStatus } from '../api'
 import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
 
@@ -17,17 +17,8 @@ export default function XmasJoin() {
   const [error, setError] = useState('')
   const [joined, setJoined] = useState(false)
   const [participants, setParticipants] = useState([])
-  const [reactions, setReactions] = useState([])
-  const [customEmoji, setCustomEmoji] = useState('')
-  const [lastEmoji, setLastEmoji] = useState(() => {
-    try {
-      return localStorage.getItem('xmasLastEmoji') || ''
-    } catch {
-      return ''
-    }
-  })
-
-  const EMOJIS = ['🎄', '🎁', '🎅', '🤶', '☃️', '❄️', '🔔', '🦌', '🍪', '🕯️']
+  const [statusMessage, setStatusMessage] = useState('')
+  const [statusSaved, setStatusSaved] = useState(true)
 
   useEffect(() => {
     const room = searchParams.get('room')
@@ -39,21 +30,26 @@ export default function XmasJoin() {
     restoreLobby()
   }, [searchParams])
 
+  useEffect(() => {
+    if (!joined || !event) return
+    const cleanup = startParticipantPoll(event.id)
+    return cleanup
+  }, [joined, event?.id])
+
   async function restoreLobby() {
     try {
       setLoading(true)
       const me = await getMyAnyXmasParticipant()
       if (!me?.event_id) return
-      const [ev, parts, rxns] = await Promise.all([
+      const [ev, parts] = await Promise.all([
         getXmasEvent(me.event_id),
         listXmasParticipants(me.event_id),
-        listXmasReactions(me.event_id),
       ])
       setEvent(ev)
       setParticipants(parts)
-      setReactions(rxns)
+      setStatusMessage(me.status_message || '')
       setJoined(true)
-      startReactionPoll(me.event_id)
+      startParticipantPoll(me.event_id)
     } catch {
       // not joined anywhere
     } finally {
@@ -70,15 +66,12 @@ export default function XmasJoin() {
       const ev = await getXmasEventByRoomCode(code)
       setEvent(ev)
       try {
-        await getMyXmasParticipant(ev.id)
-        const [parts, rxns] = await Promise.all([
-          listXmasParticipants(ev.id),
-          listXmasReactions(ev.id),
-        ])
+        const me = await getMyXmasParticipant(ev.id)
+        const parts = await listXmasParticipants(ev.id)
         setParticipants(parts)
-        setReactions(rxns)
+        setStatusMessage(me.status_message || '')
         setJoined(true)
-        startReactionPoll(ev.id)
+        startParticipantPoll(ev.id)
       } catch {
         // not already a participant, show join form
       }
@@ -103,14 +96,10 @@ export default function XmasJoin() {
       }
     }
     try {
-      const [parts, rxns] = await Promise.all([
-        listXmasParticipants(event.id),
-        listXmasReactions(event.id),
-      ])
+      const parts = await listXmasParticipants(event.id)
       setParticipants(parts)
-      setReactions(rxns)
       setJoined(true)
-      startReactionPoll(event.id)
+      startParticipantPoll(event.id)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -118,43 +107,32 @@ export default function XmasJoin() {
     }
   }
 
-  function startReactionPoll(eventId) {
+  function startParticipantPoll(eventId) {
     const id = setInterval(async () => {
       try {
-        const rxns = await listXmasReactions(eventId)
-        setReactions(rxns)
+        const parts = await listXmasParticipants(eventId)
+        setParticipants(parts)
       } catch {
         // ignore polling errors
       }
-    }, 3000)
+    }, 4000)
     return () => clearInterval(id)
   }
 
-  async function sendReaction(emoji) {
-    if (!event || !emoji) return
+  async function handleStatusSubmit(e) {
+    e.preventDefault()
+    if (!event) return
+    setStatusSaved(false)
     try {
-      await createXmasReaction(event.id, emoji)
-      if (!EMOJIS.includes(emoji)) {
-        setLastEmoji(emoji)
-        try {
-          localStorage.setItem('xmasLastEmoji', emoji)
-        } catch {
-          // ignore
-        }
-      }
-      const rxns = await listXmasReactions(event.id)
-      setReactions(rxns)
+      const me = await updateXmasParticipantStatus(event.id, statusMessage)
+      setStatusMessage(me.status_message || '')
+      const parts = await listXmasParticipants(event.id)
+      setParticipants(parts)
     } catch (err) {
       setError(err.message)
+    } finally {
+      setStatusSaved(true)
     }
-  }
-
-  async function sendCustomEmoji(e) {
-    e.preventDefault()
-    const emoji = customEmoji.trim()
-    if (!emoji) return
-    await sendReaction(emoji)
-    setCustomEmoji('')
   }
 
   async function handleLeave() {
@@ -164,7 +142,7 @@ export default function XmasJoin() {
       setJoined(false)
       setEvent(null)
       setParticipants([])
-      setReactions([])
+      setStatusMessage('')
       setRoomCode('')
     } catch (err) {
       setError(err.message)
@@ -206,47 +184,26 @@ export default function XmasJoin() {
                   <li key={p.id} style={styles.lobbyItem}>
                     <span style={styles.lobbyName}>{participantLabel(p)}</span>
                     {participantSub(p) && <span style={styles.lobbySub}>{participantSub(p)}</span>}
+                    {p.status_message && <span style={styles.statusBubble}>{p.status_message}</span>}
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          {reactions.length > 0 && (
-            <div style={styles.lobby}>
-              <h3 style={styles.lobbyTitle}>cheer</h3>
-              <div style={styles.reactionCloud}>
-                {reactions.slice(-30).map((r, i) => (
-                  <span key={`${r.id}-${i}`} style={styles.reaction}>{r.emoji}</span>
-                ))}
-              </div>
-            </div>
-          )}
-
           <div style={styles.lobby}>
-            <h3 style={styles.lobbyTitle}>spam an emoji</h3>
-            <div style={styles.emojiRow}>
-              {EMOJIS.map((e) => (
-                <button key={e} type="button" style={styles.emojiBtn} onClick={() => sendReaction(e)}>
-                  {e}
-                </button>
-              ))}
-              {lastEmoji && !EMOJIS.includes(lastEmoji) && (
-                <button type="button" style={styles.emojiBtn} onClick={() => sendReaction(lastEmoji)}>
-                  {lastEmoji}
-                </button>
-              )}
-            </div>
-            <form onSubmit={sendCustomEmoji} style={styles.customEmojiForm}>
+            <h3 style={styles.lobbyTitle}>your status</h3>
+            <form onSubmit={handleStatusSubmit} style={styles.statusForm}>
               <input
                 type="text"
-                value={customEmoji}
-                onChange={(e) => setCustomEmoji(e.target.value.slice(0, 2))}
-                placeholder="custom emoji"
-                style={styles.customEmojiInput}
+                value={statusMessage}
+                onChange={(e) => setStatusMessage(e.target.value.slice(0, 40))}
+                placeholder="merry xmas! 🎄"
+                style={styles.statusInput}
+                maxLength={40}
               />
-              <button type="submit" disabled={!customEmoji.trim()}>
-                send
+              <button type="submit" disabled={!statusSaved}>
+                {statusSaved ? 'update' : 'saving...'}
               </button>
             </form>
           </div>
@@ -423,37 +380,23 @@ const styles = {
     fontSize: '12px',
     color: 'var(--text-muted)',
   },
-  reactionCloud: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-    fontSize: '24px',
-  },
-  reaction: {
-    animation: 'pop 0.3s ease-out',
-  },
-  emojiRow: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-    justifyContent: 'center',
-  },
-  emojiBtn: {
-    fontSize: '22px',
-    padding: '8px 10px',
+  statusBubble: {
+    display: 'inline-block',
+    marginTop: '4px',
+    padding: '4px 10px',
     background: 'var(--surface)',
     border: '1px solid var(--border)',
-    borderRadius: '6px',
-    cursor: 'pointer',
+    borderRadius: '12px',
+    fontSize: '13px',
+    color: 'var(--text)',
   },
-  customEmojiForm: {
+  statusForm: {
     display: 'flex',
     gap: '8px',
-    marginTop: '12px',
     justifyContent: 'center',
   },
-  customEmojiInput: {
-    width: '120px',
+  statusInput: {
+    flex: 1,
     textAlign: 'center',
   },
   leaveRow: {

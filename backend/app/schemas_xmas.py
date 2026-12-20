@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class XmasEventCreate(BaseModel):
@@ -34,6 +34,10 @@ class XmasParticipantCreate(BaseModel):
     nickname: Optional[str] = None
 
 
+class XmasParticipantStatusUpdate(BaseModel):
+    status_message: Optional[str] = Field(None, max_length=60)
+
+
 class XmasParticipantProfile(BaseModel):
     username: Optional[str] = None
     display_name: Optional[str] = None
@@ -50,6 +54,7 @@ class XmasParticipantOut(BaseModel):
     is_admin: bool
     is_guest: bool = False
     guest_session: Optional[str] = None
+    status_message: Optional[str] = None
     joined_at: datetime
     profile: Optional[XmasParticipantProfile] = None
 
