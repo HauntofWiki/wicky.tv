@@ -594,7 +594,7 @@ def draw_gift(
             db.commit()
         raise HTTPException(status_code=409, detail="No unopened gifts remain")
 
-    record_draw(db, event, gift)
+    draw = record_draw(db, event, gift)
     remaining = (
         db.query(XmasGift)
         .filter(XmasGift.event_id == event_id, XmasGift.is_opened == False)
@@ -604,6 +604,8 @@ def draw_gift(
         event.status = 'closed'
     db.commit()
     db.refresh(gift)
+    if draw:
+        gift.lottery_ticket_id = draw.lottery_ticket_id
     return gift
 
 
