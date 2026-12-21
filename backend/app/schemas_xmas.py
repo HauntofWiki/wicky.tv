@@ -97,6 +97,7 @@ class XmasGiftOut(BaseModel):
     opened_order: Optional[int]
     created_at: datetime
     from_participant: Optional[XmasParticipantOut] = None
+    lottery_ticket_id: Optional[int] = None
 
 
 class XmasDrawOut(BaseModel):

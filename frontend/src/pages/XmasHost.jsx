@@ -12,8 +12,6 @@ import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
 
 const BASE = '/api'
-const ROLL_DURATION_MS = 2500
-const TICK_MS = 80
 
 async function fetchHostState(eventId) {
   const res = await fetch(`${BASE}/xmas/events/${eventId}/host`, { credentials: 'include' })
@@ -113,25 +111,12 @@ export default function XmasHost() {
   const [showTicket, setShowTicket] = useState(false)
   const [events, setEvents] = useState([])
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [autoDad, setAutoDad] = useState(() => {
-    try {
-      return localStorage.getItem('xmasAutoDad') === 'true'
-    } catch {
-      return false
-    }
-  })
-  const [dadRoll, setDadRoll] = useState(() => {
-    try {
-      const stored = localStorage.getItem('xmasDadRoll')
-      return stored === null ? true : stored === 'true'
-    } catch {
-      return true
-    }
-  })
 
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
   const ticketTimeoutRef = useRef(null)
+  const prevDrawCountRef = useRef(0)
+  const firstLoadDoneRef = useRef(false)
 
   const latestDraw = draws.length > 0 ? draws[draws.length - 1] : null
   const latestGift = useMemo(
@@ -182,10 +167,30 @@ export default function XmasHost() {
           setDisplaySub('')
         }
       }
+
+      const newDrawCount = state.draws ? state.draws.length : 0
+      if (firstLoadDoneRef.current && newDrawCount > prevDrawCountRef.current) {
+        const latestDraw = state.draws[state.draws.length - 1]
+        if (latestDraw?.lottery_ticket_id) {
+          setShowTicket(true)
+          playTicketSound()
+          if (ticketTimeoutRef.current) clearTimeout(ticketTimeoutRef.current)
+          ticketTimeoutRef.current = setTimeout(() => setShowTicket(false), 6000)
+        } else {
+          if (state.event?.sound_url) {
+            playCustomSound(state.event.sound_url)
+          } else {
+            playDefaultRevealSound()
+          }
+        }
+      }
+      prevDrawCountRef.current = newDrawCount
+      firstLoadDoneRef.current = true
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
+      setRolling(false)
     }
   }
 
@@ -196,26 +201,6 @@ export default function XmasHost() {
     }, 5000)
     return () => clearInterval(interval)
   }, [id, roomCode])
-
-  function toggleAutoDad() {
-    const next = !autoDad
-    setAutoDad(next)
-    try {
-      localStorage.setItem('xmasAutoDad', String(next))
-    } catch {
-      // ignore
-    }
-  }
-
-  function toggleDadRoll() {
-    const next = !dadRoll
-    setDadRoll(next)
-    try {
-      localStorage.setItem('xmasDadRoll', String(next))
-    } catch {
-      // ignore
-    }
-  }
 
   function goToDadMode(text, auto = false) {
     const returnPath = id
@@ -257,49 +242,7 @@ export default function XmasHost() {
       return
     }
 
-    if (dadRoll) {
-      goToDadMode(drawnGift.to_display_name || 'DOBIE', true)
-      return
-    }
-
-    const pool = gifts.filter((g) => !g.is_opened)
-    const tickPool = pool.length > 0 ? pool : gifts
-
-    tickRef.current = setInterval(() => {
-      const randomGift = tickPool[Math.floor(Math.random() * tickPool.length)]
-      setDisplayText(randomGift?.to_display_name || '???')
-      setDisplaySub('')
-    }, TICK_MS)
-
-    setTimeout(() => {
-      clearInterval(tickRef.current)
-      setDisplayText(drawnGift.to_display_name)
-      setDisplaySub('')
-
-      const wonTicket = Boolean(drawnGift.lottery_ticket_id)
-      if (wonTicket) {
-        setShowTicket(true)
-        playTicketSound()
-        if (ticketTimeoutRef.current) clearTimeout(ticketTimeoutRef.current)
-        ticketTimeoutRef.current = setTimeout(() => setShowTicket(false), 6000)
-      }
-
-      setRolling(false)
-      load()
-
-      if (!wonTicket) {
-        if (event?.sound_url) {
-          playCustomSound(event.sound_url)
-        } else {
-          playDefaultRevealSound()
-        }
-      }
-
-      if (autoDad) {
-        const delay = wonTicket ? 6000 : 1500
-        setTimeout(() => goToDadMode(drawnGift.to_display_name, true), delay)
-      }
-    }, ROLL_DURATION_MS)
+    goToDadMode(drawnGift.to_display_name || 'DOBIE', true)
   }
 
   useEffect(() => {
@@ -378,35 +321,10 @@ export default function XmasHost() {
         </h1>
         <div style={styles.headerActions}>
           {events.length > 0 && (
-            <button style={styles.dadBtn} onClick={() => setPickerOpen((o) => !o)}>
+            <button style={styles.headerBtn} onClick={() => setPickerOpen((o) => !o)}>
               {pickerOpen ? 'close' : 'change event'}
             </button>
           )}
-          <button
-            style={styles.dadBtn}
-            onClick={() => {
-              const latest = draws.length > 0 ? draws[draws.length - 1] : null
-              const gift = latest ? gifts.find((g) => g.id === latest.gift_id) : null
-              const text = gift?.to_display_name || displayText || 'DOBIE'
-              goToDadMode(text)
-            }}
-          >
-            Dad Mode
-          </button>
-          <button
-            style={{ ...styles.dadBtn, ...(autoDad ? styles.dadBtnActive : {}) }}
-            onClick={toggleAutoDad}
-            title="Automatically show Dad Mode after each roll"
-          >
-            auto dad {autoDad ? 'on' : 'off'}
-          </button>
-          <button
-            style={{ ...styles.dadBtn, ...(dadRoll ? styles.dadBtnActive : {}) }}
-            onClick={toggleDadRoll}
-            title="Use Dad Mode animation as the roll reveal"
-          >
-            dad roll {dadRoll ? 'on' : 'off'}
-          </button>
           <XmasGuide />
           <div style={styles.meta}>
             <span style={styles.statusPill}>{statusLabel(event.status)}</span>
@@ -664,7 +582,7 @@ const styles = {
     alignItems: 'center',
     gap: '16px',
   },
-  dadBtn: {
+  headerBtn: {
     fontSize: '12px',
     padding: '8px 14px',
     borderRadius: '4px',
@@ -675,10 +593,6 @@ const styles = {
     textTransform: 'uppercase',
     letterSpacing: '1px',
     cursor: 'pointer',
-  },
-  dadBtnActive: {
-    background: 'rgba(255, 176, 0, 0.3)',
-    color: '#fff',
   },
   pickerBar: {
     display: 'flex',
