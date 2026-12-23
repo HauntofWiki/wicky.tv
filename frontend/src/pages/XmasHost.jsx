@@ -12,6 +12,7 @@ import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
 
 const BASE = '/api'
+const ASSET = 'https://cdn.wicky.tv/file/wicky-tv/xmas'
 
 async function fetchHostState(eventId) {
   const res = await fetch(`${BASE}/xmas/events/${eventId}/host`, { credentials: 'include' })
@@ -280,6 +281,12 @@ export default function XmasHost() {
     <>
       <NavHeader />
       <div style={styles.screen}>
+        <div style={styles.ornaments} aria-hidden="true">
+          <img src={`${ASSET}/Gold.png`} alt="" style={styles.ornament} />
+          <img src={`${ASSET}/Red2.png`} alt="" style={styles.ornament} />
+          <img src={`${ASSET}/Blue.png`} alt="" style={styles.ornament} />
+          <img src={`${ASSET}/Greendeer.png`} alt="" style={styles.ornament} />
+        </div>
         <aside style={styles.sidebar}>
           <h2 style={styles.sidebarTitle}>in the lobby</h2>
           <div style={styles.sidebarList}>
@@ -460,6 +467,25 @@ const styles = {
     display: 'flex',
     flexDirection: 'row',
     fontFamily: 'system-ui, sans-serif',
+    position: 'relative',
+  },
+  ornaments: {
+    position: 'absolute',
+    top: '12px',
+    right: '12px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: '8px',
+    pointerEvents: 'none',
+    opacity: 0.75,
+    zIndex: 5,
+  },
+  ornament: {
+    width: '56px',
+    height: 'auto',
+    objectFit: 'contain',
+    filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))',
   },
   sidebar: {
     width: '260px',

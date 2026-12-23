@@ -97,6 +97,20 @@ export default function App() {
     }
   }, [])
 
+  useEffect(() => {
+    let link = document.querySelector("link[rel~='icon']")
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      document.head.appendChild(link)
+    }
+    if (isXmasDomain()) {
+      link.href = 'https://cdn.wicky.tv/file/wicky-tv/xmas/Tree.ico'
+    } else {
+      link.href = '/favicon.svg'
+    }
+  }, [])
+
   return (
     <AuthContext.Provider value={{ user, setUser, loading }}>
       <BrowserRouter>
