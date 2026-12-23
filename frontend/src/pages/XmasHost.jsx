@@ -195,6 +195,7 @@ export default function XmasHost() {
   }, [id, roomCode])
 
   useEffect(() => {
+    if (!event) return
     function onKeyDown(e) {
       if (e.code !== 'Space') return
       if (rolling) return
@@ -209,7 +210,7 @@ export default function XmasHost() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [event.status, rolling, remaining])
+  }, [event, event?.status, rolling, remaining])
 
   function goToDadMode(text, auto = false) {
     const returnPath = id
