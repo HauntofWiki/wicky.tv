@@ -112,6 +112,7 @@ export default function XmasHost() {
   const [showTicket, setShowTicket] = useState(false)
   const [events, setEvents] = useState([])
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [ornamentTops, setOrnamentTops] = useState([25, 75])
 
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
@@ -123,6 +124,12 @@ export default function XmasHost() {
     () => (latestDraw ? gifts.find((g) => g.id === latestDraw.gift_id) : null),
     [draws, gifts]
   )
+
+  useEffect(() => {
+    const tops = [18, 32, 50, 68, 82]
+    const idx = draws.length > 0 ? (draws.length - 1) % tops.length : 0
+    setOrnamentTops([tops[idx], tops[(idx + 2) % tops.length]])
+  }, [draws.length])
 
   function giverSub(gift) {
     const profile = gift.from_participant?.profile
@@ -281,13 +288,9 @@ export default function XmasHost() {
     <>
       <NavHeader />
       <style>{`
-        .xmas-ornaments-grid { display: none; }
+        .xmas-ornaments-cluster { display: none; }
         @media (min-width: 900px) {
-          .xmas-ornaments-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 90px);
-            gap: 8px;
-          }
+          .xmas-ornaments-cluster { display: flex; }
         }
       `}</style>
       <div style={styles.screen}>
@@ -318,13 +321,13 @@ export default function XmasHost() {
           )}
         </aside>
         <div style={styles.content}>
-          <div className="xmas-ornaments-grid" style={styles.ornamentsLeft} aria-hidden="true">
+          <div className="xmas-ornaments-cluster" style={{ ...styles.ornamentsLeft, top: `${ornamentTops[0]}%` }} aria-hidden="true">
             <img src={`${ASSET}/Gold.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Red2.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Blue.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Greendeer.png`} alt="" style={styles.ornament} />
           </div>
-          <div className="xmas-ornaments-grid" style={styles.ornamentsRight} aria-hidden="true">
+          <div className="xmas-ornaments-cluster" style={{ ...styles.ornamentsRight, top: `${ornamentTops[1]}%` }} aria-hidden="true">
             <img src={`${ASSET}/Gold.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Red2.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Blue.png`} alt="" style={styles.ornament} />
@@ -488,29 +491,27 @@ const styles = {
   ornamentsLeft: {
     position: 'absolute',
     left: '16px',
-    top: '50%',
     transform: 'translateY(-50%)',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: '8px',
+    gap: '10px',
     pointerEvents: 'none',
-    opacity: 0.7,
+    opacity: 0.8,
     zIndex: 5,
   },
   ornamentsRight: {
     position: 'absolute',
     right: '16px',
-    top: '50%',
     transform: 'translateY(-50%)',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: '8px',
+    gap: '10px',
     pointerEvents: 'none',
-    opacity: 0.7,
+    opacity: 0.8,
     zIndex: 5,
   },
   ornament: {
-    width: '90px',
+    width: '130px',
     height: 'auto',
     objectFit: 'contain',
     filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))',
