@@ -108,7 +108,7 @@ def list_events(
 
 @router.get("/events/current", response_model=XmasEventOut)
 def get_current_event(
-    user: User = Depends(get_current_user),
+    user: Optional[User] = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ):
     """Return the current event: running, then ready, then open, then the latest closed."""

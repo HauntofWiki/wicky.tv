@@ -256,17 +256,6 @@ export default function XmasHost() {
     goToDadMode(drawnGift.to_display_name || 'DOBIE', true)
   }
 
-  useEffect(() => {
-    function onKey(e) {
-      if (e.code === 'Space' && !rolling) {
-        e.preventDefault()
-        handleRoll()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [rolling, event, gifts])
-
   if (loading) {
     return (
       <div style={styles.screen}>
@@ -278,7 +267,7 @@ export default function XmasHost() {
   if (error) {
     return (
       <div style={styles.screen}>
-        <div style={styles.center} className="error">
+        <div style={styles.center}>
           {error}
         </div>
       </div>
