@@ -480,7 +480,6 @@ export default function XmasHost() {
         </div>
       )}
       </div>
-      <div style={styles.scanlines} aria-hidden="true" />
     </div>
     </>
   )
