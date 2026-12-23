@@ -280,13 +280,17 @@ export default function XmasHost() {
   return (
     <>
       <NavHeader />
+      <style>{`
+        .xmas-ornaments-grid { display: none; }
+        @media (min-width: 900px) {
+          .xmas-ornaments-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 90px);
+            gap: 8px;
+          }
+        }
+      `}</style>
       <div style={styles.screen}>
-        <div style={styles.ornaments} aria-hidden="true">
-          <img src={`${ASSET}/Gold.png`} alt="" style={styles.ornament} />
-          <img src={`${ASSET}/Red2.png`} alt="" style={styles.ornament} />
-          <img src={`${ASSET}/Blue.png`} alt="" style={styles.ornament} />
-          <img src={`${ASSET}/Greendeer.png`} alt="" style={styles.ornament} />
-        </div>
         <aside style={styles.sidebar}>
           <h2 style={styles.sidebarTitle}>in the lobby</h2>
           <div style={styles.sidebarList}>
@@ -314,6 +318,18 @@ export default function XmasHost() {
           )}
         </aside>
         <div style={styles.content}>
+          <div className="xmas-ornaments-grid" style={styles.ornamentsLeft} aria-hidden="true">
+            <img src={`${ASSET}/Gold.png`} alt="" style={styles.ornament} />
+            <img src={`${ASSET}/Red2.png`} alt="" style={styles.ornament} />
+            <img src={`${ASSET}/Blue.png`} alt="" style={styles.ornament} />
+            <img src={`${ASSET}/Greendeer.png`} alt="" style={styles.ornament} />
+          </div>
+          <div className="xmas-ornaments-grid" style={styles.ornamentsRight} aria-hidden="true">
+            <img src={`${ASSET}/Gold.png`} alt="" style={styles.ornament} />
+            <img src={`${ASSET}/Red2.png`} alt="" style={styles.ornament} />
+            <img src={`${ASSET}/Blue.png`} alt="" style={styles.ornament} />
+            <img src={`${ASSET}/Greendeer.png`} alt="" style={styles.ornament} />
+          </div>
           <header style={styles.header}>
         <h1 style={styles.title}>
           {event.holiday} {event.year}
@@ -469,20 +485,32 @@ const styles = {
     fontFamily: 'system-ui, sans-serif',
     position: 'relative',
   },
-  ornaments: {
+  ornamentsLeft: {
     position: 'absolute',
-    top: '12px',
-    right: '12px',
-    display: 'flex',
+    left: '16px',
+    top: '50%',
+    transform: 'translateY(-50%)',
     flexDirection: 'column',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     gap: '8px',
     pointerEvents: 'none',
-    opacity: 0.75,
+    opacity: 0.7,
+    zIndex: 5,
+  },
+  ornamentsRight: {
+    position: 'absolute',
+    right: '16px',
+    top: '50%',
+    transform: 'translateY(-50%)',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '8px',
+    pointerEvents: 'none',
+    opacity: 0.7,
     zIndex: 5,
   },
   ornament: {
-    width: '56px',
+    width: '90px',
     height: 'auto',
     objectFit: 'contain',
     filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))',
@@ -538,6 +566,7 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     minWidth: 0,
+    position: 'relative',
   },
   header: {
     display: 'flex',
