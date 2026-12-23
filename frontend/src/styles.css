@@ -161,3 +161,15 @@ button:disabled {
     max-height: 88vh !important;
   }
 }
+
+.xmas-ornaments-cluster {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .xmas-ornaments-cluster {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
