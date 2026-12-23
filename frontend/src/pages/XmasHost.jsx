@@ -194,24 +194,6 @@ export default function XmasHost() {
     return () => clearInterval(interval)
   }, [id, roomCode])
 
-  useEffect(() => {
-    if (!event) return
-    function onKeyDown(e) {
-      if (e.code !== 'Space') return
-      if (rolling) return
-      e.preventDefault()
-      if (event.status === 'running' && remaining > 0) {
-        handleRoll()
-      } else if (event.status === 'ready') {
-        handleStartParty()
-      } else if (event.status === 'draft' || event.status === 'open') {
-        handleStartParty()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [event, rolling, remaining])
-
   function goToDadMode(text, auto = false) {
     const returnPath = id
       ? `/xmas/display/${id}`
@@ -286,16 +268,6 @@ export default function XmasHost() {
 
   return (
     <>
-      <style>{`
-        .xmas-ornaments-cluster { display: none; }
-        @media (min-width: 900px) {
-          .xmas-ornaments-cluster {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-          }
-        }
-      `}</style>
       <div style={styles.screen}>
         <aside style={styles.sidebar}>
           <h2 style={styles.sidebarTitle}>in the lobby</h2>
