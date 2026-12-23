@@ -173,8 +173,8 @@ export default function XmasHost() {
           lastTicketDrawId.current = latestDraw.id
           setShowTicket(true)
           playTicketSound()
-          if (ticketTimeoutRef.current) clearTimeout(ticketTimeoutRef.current)
-          ticketTimeoutRef.current = setTimeout(() => setShowTicket(false), 6000)
+        } else if (!latestDraw?.lottery_ticket_id) {
+          setShowTicket(false)
         }
       }
     } catch (err) {
@@ -222,6 +222,7 @@ export default function XmasHost() {
     setRolling(true)
     setDisplayText('Rolling...')
     setDisplaySub('')
+    setShowTicket(false)
 
     let drawnGift = null
     try {
