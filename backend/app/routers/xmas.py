@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 from typing import List, Optional
 
 from fastapi import APIRouter, Cookie, Depends, File, HTTPException, Request, Response, UploadFile
@@ -779,6 +780,135 @@ def host_state(event_id: int, db: Session = Depends(get_db)):
             "awarded": awarded_tickets,
             "remaining": total_tickets - awarded_tickets,
             "last_winner_name": last_winner_name,
+        },
+    }
+
+
+@router.get("/events/{event_id}/unwrapped")
+def unwrapped_event(
+    event_id: int,
+    user: Optional[User] = Depends(get_optional_current_user),
+    guest_session: Optional[str] = Cookie(None),
+    db: Session = Depends(get_db),
+):
+    event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    _require_participant_or_admin(event, user, guest_session, db)
+
+    total_gifts = db.query(XmasGift).filter(XmasGift.event_id == event_id).count()
+    opened_gifts = (
+        db.query(XmasGift)
+        .filter(XmasGift.event_id == event_id, XmasGift.is_opened == True)
+        .count()
+    )
+    total_participants = (
+        db.query(XmasParticipant).filter(XmasParticipant.event_id == event_id).count()
+    )
+
+    draws = (
+        db.query(XmasDraw)
+        .filter(XmasDraw.event_id == event_id)
+        .order_by(XmasDraw.round_number.asc())
+        .all()
+    )
+    gifts = db.query(XmasGift).filter(XmasGift.event_id == event_id).all()
+    gifts_by_id = {g.id: g for g in gifts}
+
+    awarded_tickets = (
+        db.query(XmasLotteryTicket)
+        .filter(
+            XmasLotteryTicket.event_id == event_id,
+            XmasLotteryTicket.is_awarded == True,
+        )
+        .order_by(XmasLotteryTicket.round_number.asc())
+        .all()
+    )
+
+    rolls = []
+    prev_time = None
+    for d in draws:
+        gift = gifts_by_id.get(d.gift_id)
+        seconds_since = None
+        if prev_time and d.created_at:
+            seconds_since = max(0, int((d.created_at - prev_time).total_seconds()))
+        if d.created_at:
+            prev_time = d.created_at
+        rolls.append(
+            {
+                "round": d.round_number,
+                "gift_display": gift.to_display_name if gift else None,
+                "recipient": gift.recipient_name if gift else None,
+                "giver": gift.from_display_name if gift else None,
+                "secret_santa": gift.is_secret_santa if gift else False,
+                "drawn_at": d.created_at,
+                "seconds_since_previous": seconds_since,
+                "lottery_ticket_id": d.lottery_ticket_id,
+            }
+        )
+
+    recipient_counts = {}
+    giver_counts = {}
+    for g in gifts:
+        rkey = (g.recipient_name or "").strip()
+        if rkey:
+            recipient_counts.setdefault(rkey, {"display": g.to_display_name, "count": 0})
+            recipient_counts[rkey]["count"] += 1
+        gkey = (g.from_display_name or "").strip()
+        if gkey:
+            giver_counts.setdefault(gkey, {"count": 0})
+            giver_counts[gkey]["count"] += 1
+
+    lottery_winners = {}
+    for t in awarded_tickets:
+        gift = gifts_by_id.get(t.draw.gift_id) if t.draw else None
+        name = gift.to_display_name if gift else "unknown"
+        lottery_winners.setdefault(
+            name,
+            {"display": name, "wins": 0, "rounds": []},
+        )
+        lottery_winners[name]["wins"] += 1
+        lottery_winners[name]["rounds"].append(t.round_number)
+
+    first_draw = draws[0].created_at if draws else None
+    last_draw = draws[-1].created_at if draws else None
+    duration = None
+    if first_draw and last_draw:
+        duration = max(0, int((last_draw - first_draw).total_seconds()))
+    avg_seconds = None
+    if len(draws) > 1 and duration is not None:
+        avg_seconds = round(duration / (len(draws) - 1), 1)
+
+    return {
+        "event": {
+            "id": event.id,
+            "holiday": event.holiday,
+            "year": event.year,
+            "status": event.status,
+            "total_gifts": total_gifts,
+            "opened_gifts": opened_gifts,
+            "total_participants": total_participants,
+            "first_draw_at": first_draw,
+            "last_draw_at": last_draw,
+            "duration_seconds": duration,
+            "avg_seconds_between_draws": avg_seconds,
+        },
+        "rolls": rolls,
+        "recipients": sorted(
+            [{"name": k, **v} for k, v in recipient_counts.items()],
+            key=lambda x: -x["count"],
+        ),
+        "givers": sorted(
+            [{"name": k, **v} for k, v in giver_counts.items()],
+            key=lambda x: -x["count"],
+        ),
+        "lottery": {
+            "total": event.lottery_total or 0,
+            "awarded": len(awarded_tickets),
+            "winners": sorted(
+                list(lottery_winners.values()),
+                key=lambda x: -x["wins"],
+            ),
         },
     }
 
