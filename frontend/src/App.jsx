@@ -28,6 +28,7 @@ import XmasHost from './pages/XmasHost'
 import XmasJoin from './pages/XmasJoin'
 import XmasDadMode from './pages/XmasDadMode'
 import XmasHome from './pages/XmasHome'
+import XmasUnwrapped from './pages/XmasUnwrapped'
 
 const AuthContext = createContext(null)
 
@@ -121,6 +122,7 @@ export default function App() {
           <Route path="/xmas/join" element={<XmasJoin />} />
           <Route path="/xmas/home" element={<XmasHome />} />
           <Route path="/xmas/display/:id" element={<XmasHost />} />
+          <Route path="/xmas/events/:id/unwrapped" element={<XmasUnwrapped />} />
           <Route path="/xmas/dadmode" element={<XmasDadMode />} />
           {isPartyDomain() && (
             <>

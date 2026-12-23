@@ -284,6 +284,12 @@ export default function XmasAdmin() {
               >
                 gift entry
               </button>
+              <button
+                style={styles.secondaryBtn}
+                onClick={() => navigate(`/xmas/events/${event.id}/unwrapped`)}
+              >
+                unwrapped
+              </button>
             </div>
 
             <div style={styles.stats}>
