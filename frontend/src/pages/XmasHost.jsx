@@ -115,8 +115,7 @@ export default function XmasHost() {
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
   const ticketTimeoutRef = useRef(null)
-  const prevDrawCountRef = useRef(0)
-  const firstLoadDoneRef = useRef(false)
+  const lastTicketDrawId = useRef(null)
 
   const latestDraw = draws.length > 0 ? draws[draws.length - 1] : null
   const latestGift = useMemo(
@@ -168,24 +167,16 @@ export default function XmasHost() {
         }
       }
 
-      const newDrawCount = state.draws ? state.draws.length : 0
-      if (firstLoadDoneRef.current && newDrawCount > prevDrawCountRef.current) {
+      if (state.draws && state.draws.length > 0) {
         const latestDraw = state.draws[state.draws.length - 1]
-        if (latestDraw?.lottery_ticket_id) {
+        if (latestDraw?.lottery_ticket_id && latestDraw.id !== lastTicketDrawId.current) {
+          lastTicketDrawId.current = latestDraw.id
           setShowTicket(true)
           playTicketSound()
           if (ticketTimeoutRef.current) clearTimeout(ticketTimeoutRef.current)
           ticketTimeoutRef.current = setTimeout(() => setShowTicket(false), 6000)
-        } else {
-          if (state.event?.sound_url) {
-            playCustomSound(state.event.sound_url)
-          } else {
-            playDefaultRevealSound()
-          }
         }
       }
-      prevDrawCountRef.current = newDrawCount
-      firstLoadDoneRef.current = true
     } catch (err) {
       setError(err.message)
     } finally {
