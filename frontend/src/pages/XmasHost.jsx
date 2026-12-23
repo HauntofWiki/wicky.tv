@@ -111,6 +111,7 @@ export default function XmasHost() {
   const [showTicket, setShowTicket] = useState(false)
   const [events, setEvents] = useState([])
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
@@ -192,6 +193,23 @@ export default function XmasHost() {
     }, 5000)
     return () => clearInterval(interval)
   }, [id, roomCode])
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.code !== 'Space') return
+      if (rolling) return
+      e.preventDefault()
+      if (event.status === 'running' && remaining > 0) {
+        handleRoll()
+      } else if (event.status === 'ready') {
+        handleStartParty()
+      } else if (event.status === 'draft' || event.status === 'open') {
+        handleStartParty()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [event.status, rolling, remaining])
 
   function goToDadMode(text, auto = false) {
     const returnPath = id
@@ -338,7 +356,6 @@ export default function XmasHost() {
               {pickerOpen ? 'close' : 'change event'}
             </button>
           )}
-          <XmasGuide />
           <div style={styles.meta}>
             <span style={styles.statusPill}>{statusLabel(event.status)}</span>
             {event.room_code && <span>room: {event.room_code}</span>}
@@ -347,6 +364,12 @@ export default function XmasHost() {
             {lottery && lottery.total > 0 && (
               <span>🎫 {lottery.awarded}/{lottery.total}</span>
             )}
+          </div>
+          <div style={styles.rightGroup}>
+            <button style={styles.headerBtn} onClick={() => setHistoryOpen((o) => !o)}>
+              {historyOpen ? 'hide so far' : 'so far'}
+            </button>
+            <XmasGuide />
           </div>
         </div>
       </header>
@@ -450,9 +473,9 @@ export default function XmasHost() {
 
       </main>
 
-      <footer style={styles.footer}>
-        <div style={styles.history}>
-          <h3 style={styles.historyTitle}>draws</h3>
+      {historyOpen && (
+        <div style={styles.historyPanel}>
+          <h3 style={styles.historyTitle}>draws so far</h3>
           <ol style={styles.drawList}>
             {draws.map((d) => {
               const gift = gifts.find((g) => g.id === d.gift_id)
@@ -465,7 +488,7 @@ export default function XmasHost() {
             })}
           </ol>
         </div>
-      </footer>
+      )}
       </div>
       <div style={styles.scanlines} aria-hidden="true" />
     </div>
@@ -486,8 +509,7 @@ const styles = {
   ornamentsLeft: {
     position: 'absolute',
     left: '16px',
-    top: '50%',
-    transform: 'translateY(-50%)',
+    top: '80px',
     flexDirection: 'column',
     alignItems: 'center',
     gap: '10px',
@@ -498,8 +520,7 @@ const styles = {
   ornamentsRight: {
     position: 'absolute',
     right: '16px',
-    top: '50%',
-    transform: 'translateY(-50%)',
+    top: '80px',
     flexDirection: 'column',
     alignItems: 'center',
     gap: '10px',
@@ -527,7 +548,7 @@ const styles = {
   sidebarTitle: {
     margin: 0,
     fontSize: '18px',
-    color: '#ffb000',
+    color: '#d46b1e',
     textTransform: 'uppercase',
     letterSpacing: '1px',
   },
@@ -576,8 +597,8 @@ const styles = {
   title: {
     margin: 0,
     fontSize: '28px',
-    color: '#ffb000',
-    textShadow: '0 0 20px rgba(255, 176, 0, 0.4)',
+    color: '#d46b1e',
+    textShadow: '0 0 20px rgba(212, 107, 30, 0.4)',
   },
   meta: {
     display: 'flex',
@@ -591,8 +612,8 @@ const styles = {
   statusPill: {
     padding: '4px 10px',
     borderRadius: '12px',
-    background: 'rgba(255, 176, 0, 0.15)',
-    color: '#ffb000',
+    background: 'rgba(212, 107, 30, 0.15)',
+    color: '#d46b1e',
     fontWeight: 700,
   },
   qrWrap: {
@@ -607,7 +628,7 @@ const styles = {
     fontSize: '12px',
     textTransform: 'uppercase',
     letterSpacing: '1px',
-    color: '#ffb000',
+    color: '#d46b1e',
     marginBottom: '10px',
   },
   qrCode: {
@@ -631,9 +652,9 @@ const styles = {
     fontSize: '12px',
     padding: '8px 14px',
     borderRadius: '4px',
-    border: '1px solid rgba(255, 176, 0, 0.6)',
-    background: 'rgba(255, 176, 0, 0.1)',
-    color: '#ffb000',
+    border: '1px solid rgba(212, 107, 30, 0.6)',
+    background: 'rgba(212, 107, 30, 0.1)',
+    color: '#d46b1e',
     fontWeight: 700,
     textTransform: 'uppercase',
     letterSpacing: '1px',
@@ -645,8 +666,8 @@ const styles = {
     justifyContent: 'center',
     gap: '12px',
     padding: '12px 24px',
-    background: 'rgba(255, 176, 0, 0.08)',
-    borderBottom: '1px solid rgba(255, 176, 0, 0.2)',
+    background: 'rgba(212, 107, 30, 0.08)',
+    borderBottom: '1px solid rgba(212, 107, 30, 0.2)',
   },
   pickerLabel: {
     fontSize: '14px',
@@ -658,7 +679,7 @@ const styles = {
     fontSize: '16px',
     padding: '8px 12px',
     borderRadius: '6px',
-    border: '1px solid rgba(255, 176, 0, 0.4)',
+    border: '1px solid rgba(212, 107, 30, 0.4)',
     background: '#080a08',
     color: '#fff',
     minWidth: '240px',
@@ -679,7 +700,7 @@ const styles = {
     fontSize: 'clamp(48px, 10vw, 120px)',
     fontWeight: 800,
     lineHeight: 1.1,
-    textShadow: '0 0 40px rgba(255, 176, 0, 0.35)',
+    textShadow: '0 0 40px rgba(212, 107, 30, 0.35)',
     minHeight: '1.2em',
     color: '#fff8e7',
   },
@@ -687,7 +708,7 @@ const styles = {
     fontSize: 'clamp(16px, 2.5vw, 24px)',
     textTransform: 'uppercase',
     letterSpacing: '4px',
-    color: 'rgba(255, 176, 0, 0.85)',
+    color: 'rgba(212, 107, 30, 0.85)',
     marginBottom: '12px',
   },
 
@@ -716,7 +737,7 @@ const styles = {
     fontSize: '12px',
     textTransform: 'uppercase',
     letterSpacing: '1px',
-    color: '#ffb000',
+    color: '#d46b1e',
   },
   revealValue: {
     fontSize: 'clamp(16px, 2.5vw, 24px)',
@@ -739,8 +760,8 @@ const styles = {
   },
   imageBtn: (hasImage) => ({
     alignSelf: 'flex-start',
-    background: hasImage ? 'rgba(255, 176, 0, 0.12)' : 'rgba(255,255,255,0.05)',
-    color: hasImage ? '#ffb000' : 'rgba(255,255,255,0.3)',
+    background: hasImage ? 'rgba(212, 107, 30, 0.12)' : 'rgba(255,255,255,0.05)',
+    color: hasImage ? '#d46b1e' : 'rgba(255,255,255,0.3)',
     border: '1px solid rgba(255,255,255,0.12)',
     padding: '6px 12px',
     borderRadius: '6px',
@@ -815,13 +836,24 @@ const styles = {
     marginTop: 'auto',
     marginBottom: '32px',
   },
-  footer: {
-    display: 'grid',
-    gridTemplateColumns: '2fr 1fr',
-    gap: '24px',
-    padding: '24px 40px',
-    borderTop: '1px solid rgba(255,255,255,0.1)',
-    fontSize: '14px',
+  rightGroup: {
+    marginLeft: 'auto',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+  },
+  historyPanel: {
+    position: 'absolute',
+    top: '220px',
+    right: '40px',
+    width: '320px',
+    maxHeight: '60vh',
+    overflowY: 'auto',
+    background: 'rgba(8,10,8,0.96)',
+    border: '1px solid rgba(255,255,255,0.12)',
+    borderRadius: '10px',
+    padding: '16px 20px',
+    zIndex: 10,
   },
   historyTitle: {
     margin: '0 0 12px 0',
