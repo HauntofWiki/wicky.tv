@@ -210,7 +210,7 @@ export default function XmasHost() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [event, event?.status, rolling, remaining])
+  }, [event, rolling, remaining])
 
   function goToDadMode(text, auto = false) {
     const returnPath = id
