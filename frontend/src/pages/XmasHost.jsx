@@ -8,7 +8,6 @@ import {
   updateXmasEvent,
 } from '../api'
 import { QRCodeSVG } from 'qrcode.react'
-import NavHeader from '../components/NavHeader'
 import XmasGuide from '../components/XmasGuide'
 
 const BASE = '/api'
@@ -112,7 +111,6 @@ export default function XmasHost() {
   const [showTicket, setShowTicket] = useState(false)
   const [events, setEvents] = useState([])
   const [pickerOpen, setPickerOpen] = useState(false)
-  const [ornamentTops, setOrnamentTops] = useState([25, 75])
 
   const tickRef = useRef(null)
   const eventIdRef = useRef(null)
@@ -124,12 +122,6 @@ export default function XmasHost() {
     () => (latestDraw ? gifts.find((g) => g.id === latestDraw.gift_id) : null),
     [draws, gifts]
   )
-
-  useEffect(() => {
-    const tops = [18, 32, 50, 68, 82]
-    const idx = draws.length > 0 ? (draws.length - 1) % tops.length : 0
-    setOrnamentTops([tops[idx], tops[(idx + 2) % tops.length]])
-  }, [draws.length])
 
   function giverSub(gift) {
     const profile = gift.from_participant?.profile
@@ -286,11 +278,14 @@ export default function XmasHost() {
 
   return (
     <>
-      <NavHeader />
       <style>{`
         .xmas-ornaments-cluster { display: none; }
         @media (min-width: 900px) {
-          .xmas-ornaments-cluster { display: flex; }
+          .xmas-ornaments-cluster {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+          }
         }
       `}</style>
       <div style={styles.screen}>
@@ -321,13 +316,13 @@ export default function XmasHost() {
           )}
         </aside>
         <div style={styles.content}>
-          <div className="xmas-ornaments-cluster" style={{ ...styles.ornamentsLeft, top: `${ornamentTops[0]}%` }} aria-hidden="true">
+          <div className="xmas-ornaments-cluster" style={styles.ornamentsLeft} aria-hidden="true">
             <img src={`${ASSET}/Gold.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Red2.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Blue.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Greendeer.png`} alt="" style={styles.ornament} />
           </div>
-          <div className="xmas-ornaments-cluster" style={{ ...styles.ornamentsRight, top: `${ornamentTops[1]}%` }} aria-hidden="true">
+          <div className="xmas-ornaments-cluster" style={styles.ornamentsRight} aria-hidden="true">
             <img src={`${ASSET}/Gold.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Red2.png`} alt="" style={styles.ornament} />
             <img src={`${ASSET}/Blue.png`} alt="" style={styles.ornament} />
@@ -491,6 +486,7 @@ const styles = {
   ornamentsLeft: {
     position: 'absolute',
     left: '16px',
+    top: '50%',
     transform: 'translateY(-50%)',
     flexDirection: 'column',
     alignItems: 'center',
@@ -502,6 +498,7 @@ const styles = {
   ornamentsRight: {
     position: 'absolute',
     right: '16px',
+    top: '50%',
     transform: 'translateY(-50%)',
     flexDirection: 'column',
     alignItems: 'center',
@@ -671,12 +668,12 @@ const styles = {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
-    padding: '40px',
+    justifyContent: 'flex-start',
+    padding: '24px 40px 0',
     textAlign: 'center',
   },
   stage: {
-    marginBottom: '48px',
+    marginBottom: '8px',
   },
   displayText: {
     fontSize: 'clamp(48px, 10vw, 120px)',
@@ -699,8 +696,8 @@ const styles = {
     border: '1px solid rgba(255,255,255,0.12)',
     borderRadius: '12px',
     padding: '24px 28px',
-    marginTop: '16px',
-    marginBottom: '48px',
+    marginTop: '8px',
+    marginBottom: '12px',
     maxWidth: '760px',
     width: '100%',
     display: 'flex',
@@ -791,6 +788,8 @@ const styles = {
     letterSpacing: '2px',
     boxShadow: '0 0 32px rgba(230, 57, 70, 0.4)',
     cursor: 'pointer',
+    marginTop: 'auto',
+    marginBottom: '32px',
   },
   startBtn: {
     fontSize: 'clamp(28px, 5vw, 56px)',
@@ -804,6 +803,8 @@ const styles = {
     letterSpacing: '2px',
     boxShadow: '0 0 32px rgba(42, 157, 143, 0.4)',
     cursor: 'pointer',
+    marginTop: 'auto',
+    marginBottom: '32px',
   },
   closedMsg: {
     fontSize: 'clamp(24px, 4vw, 48px)',
@@ -811,6 +812,8 @@ const styles = {
     fontWeight: 700,
     textTransform: 'uppercase',
     letterSpacing: '2px',
+    marginTop: 'auto',
+    marginBottom: '32px',
   },
   footer: {
     display: 'grid',
