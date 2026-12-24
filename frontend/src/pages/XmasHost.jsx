@@ -194,6 +194,15 @@ export default function XmasHost() {
     return () => clearInterval(interval)
   }, [id, roomCode])
 
+  useEffect(() => {
+    if (!showImage) return
+    const original = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = original
+    }
+  }, [showImage])
+
   function goToDadMode(text, auto = false) {
     const returnPath = id
       ? `/xmas/display/${id}`
@@ -395,17 +404,39 @@ export default function XmasHost() {
                 <span style={styles.revealDescription}>{latestGift.description}</span>
               </div>
             )}
+            {latestGift.image_url && (
+              <button
+                type="button"
+                style={styles.imageBtn(true)}
+                onClick={() => setShowImage(true)}
+              >
+                show image
+              </button>
+            )}
+          </div>
+        )}
+
+        {showImage && latestGift?.image_url && (
+          <div
+            style={styles.imageOverlay}
+            onClick={() => setShowImage(false)}
+          >
             <button
               type="button"
-              style={styles.imageBtn(latestGift.image_url)}
-              disabled={!latestGift.image_url}
-              onClick={() => latestGift.image_url && setShowImage((s) => !s)}
+              style={styles.imageCloseBtn}
+              onClick={(e) => {
+                e.stopPropagation()
+                setShowImage(false)
+              }}
             >
-              {showImage ? 'hide image' : 'show image'}
+              ×
             </button>
-            {showImage && latestGift.image_url && (
-              <img src={latestGift.image_url} alt="gift" style={styles.revealImage} />
-            )}
+            <img
+              src={latestGift.image_url}
+              alt="gift"
+              style={styles.imageModal}
+              onClick={(e) => e.stopPropagation()}
+            />
           </div>
         )}
 
@@ -729,11 +760,34 @@ const styles = {
     fontSize: '13px',
     cursor: hasImage ? 'pointer' : 'not-allowed',
   }),
-  revealImage: {
-    maxWidth: '100%',
-    maxHeight: '45vh',
+  imageOverlay: {
+    position: 'fixed',
+    inset: 0,
+    background: 'rgba(0,0,0,0.92)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 100,
+    padding: '24px',
+  },
+  imageModal: {
+    maxWidth: '90vw',
+    maxHeight: '90vh',
     objectFit: 'contain',
-    borderRadius: '8px',
+    borderRadius: '12px',
+    boxShadow: '0 0 60px rgba(0,0,0,0.8)',
+  },
+  imageCloseBtn: {
+    position: 'absolute',
+    top: '20px',
+    right: '28px',
+    background: 'transparent',
+    border: 'none',
+    color: '#fff',
+    fontSize: '48px',
+    lineHeight: 1,
+    cursor: 'pointer',
+    zIndex: 101,
   },
   ticketBanner: {
     background: 'linear-gradient(135deg, #ffd700 0%, #ffaa00 100%)',
