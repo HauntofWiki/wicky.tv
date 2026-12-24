@@ -56,20 +56,30 @@ function drawLetter(grid, letter, row, col) {
   }
 }
 
-function generateFrames(text) {
-  const chars = String(text)
-    .toUpperCase()
-    .replace(/[^A-Z0-9\-! ]/g, ' ')
-    .padEnd(8, ' ')
-    .slice(0, 8)
+function stripLeadingEmoji(str) {
+  return str
+    .replace(
+      /^(\u00a9|\u00ae|[\u2000-\u3300]|\ud83c[\ud000-\udfff]|\ud83d[\ud000-\udfff]|\ud83e[\ud000-\udfff]|\ufe0f)+/,
+      ''
+    )
+    .trimStart()
+}
 
-  const totalLetterWidth = chars.length * LETTER_W + (chars.length - 1) * 2
+function generateFrames(text) {
+  const maxChars = Math.floor(COLS / LETTER_W) // 10
+  const normalized = stripLeadingEmoji(String(text)).trimStart()
+  const cleaned = normalized.replace(/[^A-Z0-9\-! ]/gi, ' ').slice(0, maxChars)
+  const chars = cleaned.length ? cleaned : ' '
+
+  const len = chars.length
+  const spacing = len > 1 ? Math.max(0, Math.floor((COLS - len * LETTER_W) / (len - 1))) : 0
+  const totalLetterWidth = len * LETTER_W + (len - 1) * spacing
   const startCol = Math.floor((COLS - totalLetterWidth) / 2)
   const endRow = Math.floor((ROWS - LETTER_H) / 2)
 
   const targets = chars.split('').map((_, i) => ({
     r: endRow,
-    c: startCol + i * (LETTER_W + 2),
+    c: startCol + i * (LETTER_W + spacing),
   }))
 
   const origins = [
