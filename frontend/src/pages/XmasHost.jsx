@@ -163,7 +163,7 @@ export default function XmasHost() {
         const latestDraw = state.draws[state.draws.length - 1]
         const latestGift = state.gifts.find((g) => g.id === latestDraw.gift_id)
         if (latestGift) {
-          setDisplayText(latestGift.is_secret_santa ? 'Secret Santa' : latestGift.to_display_name)
+          setDisplayText(latestGift.to_display_name)
           setDisplaySub('')
         }
       }
@@ -244,8 +244,7 @@ export default function XmasHost() {
       return
     }
 
-    const dadText = drawnGift.is_secret_santa ? 'SANTA' : (drawnGift.to_display_name || 'DOBIE')
-    goToDadMode(dadText, true)
+    goToDadMode(drawnGift.to_display_name || 'DOBIE', true)
   }
 
   if (loading) {
@@ -388,7 +387,7 @@ export default function XmasHost() {
           <div style={styles.revealCard}>
             <div style={styles.revealField}>
               <span style={styles.revealLabel}>to</span>
-              <span style={styles.revealValue}>{latestGift.is_secret_santa ? 'Secret Santa' : latestGift.recipient_name}</span>
+              <span style={styles.revealValue}>{latestGift.recipient_name}</span>
             </div>
             <div style={styles.revealField}>
               <span style={styles.revealLabel}>from</span>
@@ -475,9 +474,8 @@ export default function XmasHost() {
               const gift = gifts.find((g) => g.id === d.gift_id)
               return (
                 <li key={d.id} style={styles.drawItem}>
-                  <strong>#{d.round_number}</strong>{' '}
-                  {gift?.is_secret_santa ? 'Secret Santa' : (gift?.to_display_name || '?')}
-                  {gift && !gift.is_secret_santa && gift.description && <span> — {gift.description}</span>}
+                  <strong>#{d.round_number}</strong> {gift?.to_display_name || '?'}
+                  {gift?.description && <span> — {gift.description}</span>}
                 </li>
               )
             })}
