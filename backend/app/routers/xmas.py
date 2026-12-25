@@ -794,7 +794,8 @@ def unwrapped_event(
     event = db.query(XmasEvent).filter(XmasEvent.id == event_id).first()
     if not event:
         raise HTTPException(status_code=404, detail="Event not found")
-    _require_participant_or_admin(event, user, guest_session, db)
+    if event.is_hidden:
+        _require_participant_or_admin(event, user, guest_session, db)
 
     total_gifts = db.query(XmasGift).filter(XmasGift.event_id == event_id).count()
     opened_gifts = (
@@ -839,7 +840,7 @@ def unwrapped_event(
                 "round": d.round_number,
                 "gift_display": gift.to_display_name if gift else None,
                 "recipient": gift.recipient_name if gift else None,
-                "giver": gift.from_display_name if gift else None,
+                "giver": "Secret Santa" if (gift and gift.is_secret_santa) else (gift.from_display_name if gift else None),
                 "secret_santa": gift.is_secret_santa if gift else False,
                 "drawn_at": d.created_at,
                 "seconds_since_previous": seconds_since,
@@ -854,6 +855,8 @@ def unwrapped_event(
         if rkey:
             recipient_counts.setdefault(rkey, {"display": g.to_display_name, "count": 0})
             recipient_counts[rkey]["count"] += 1
+        if g.is_secret_santa:
+            continue
         gkey = (g.from_display_name or "").strip()
         if gkey:
             giver_counts.setdefault(gkey, {"count": 0})
