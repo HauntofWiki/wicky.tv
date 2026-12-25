@@ -859,8 +859,10 @@ def unwrapped_event(
             continue
         gkey = (g.from_display_name or "").strip()
         if gkey:
-            giver_counts.setdefault(gkey, {"count": 0})
+            giver_counts.setdefault(gkey, {"count": 0, "has_secret_santa": False})
             giver_counts[gkey]["count"] += 1
+            if g.is_secret_santa:
+                giver_counts[gkey]["has_secret_santa"] = True
 
     lottery_winners = {}
     for t in awarded_tickets:
