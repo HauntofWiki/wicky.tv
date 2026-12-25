@@ -35,6 +35,7 @@ export default function XmasUnwrapped() {
   const navigate = useNavigate()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     fetchUnwrapped(id)
@@ -77,7 +78,24 @@ export default function XmasUnwrapped() {
               {event.holiday} {event.year}
             </p>
           </div>
-          <XmasGuide />
+          <div style={styles.headerActions}>
+            <button
+              type="button"
+              style={styles.copyBtn}
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(window.location.href)
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 2000)
+                } catch {
+                  // ignore
+                }
+              }}
+            >
+              {copied ? 'copied!' : 'copy link'}
+            </button>
+            <XmasGuide />
+          </div>
         </div>
 
         <section style={styles.section}>
@@ -227,6 +245,20 @@ const styles = {
     justifyContent: 'space-between',
     gap: '12px',
     marginBottom: '16px',
+  },
+  headerActions: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  copyBtn: {
+    background: 'rgba(255,255,255,0.08)',
+    border: '1px solid var(--border)',
+    color: 'var(--text)',
+    borderRadius: '6px',
+    padding: '6px 12px',
+    fontSize: '13px',
+    cursor: 'pointer',
   },
   section: {
     background: 'var(--surface)',
