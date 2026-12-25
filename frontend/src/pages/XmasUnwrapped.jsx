@@ -160,7 +160,10 @@ export default function XmasUnwrapped() {
             <ul style={styles.rankList}>
               {givers.slice(0, 10).map((g) => (
                 <li key={g.name} style={styles.rankItem}>
-                  <span style={styles.rankName}>{g.name}</span>
+                  <span style={styles.rankName}>
+                    {g.name}
+                    {g.has_secret_santa && <span style={styles.badge}>secret</span>}
+                  </span>
                   <span style={styles.rankCount}>{g.count} gift{g.count !== 1 ? 's' : ''}</span>
                 </li>
               ))}
